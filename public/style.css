@@ -108,19 +108,42 @@ details p{margin-top:8px;font-size:14px}
 @media(max-width:380px){.hero-grid{grid-template-columns:minmax(0,1fr)}.hero-checks{width:100%;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}.hero h1{font-size:32px}.proof{gap:12px}}
 
 
-.hero-showcase{min-width:0;display:grid;gap:16px;width:100%;max-width:580px;margin-inline:auto}
-.showcase-window{background:#fff;border:1px solid #dbe5d7;border-radius:20px;box-shadow:0 22px 50px #23402221;overflow:hidden}
-.showcase-bar{display:flex;gap:14px;align-items:center;background:#f1f5ee;border-bottom:1px solid #dee8d9;padding:12px 16px;color:#4c5b4c;font-size:12px;font-weight:700}
-.showcase-lights{display:flex;gap:5px}
-.showcase-lights i{width:9px;height:9px;border-radius:50%;background:#e88b83}
-.showcase-lights i:nth-child(2){background:#eac473}
-.showcase-lights i:nth-child(3){background:#88b986}
+.hero-showcase{min-width:0;display:grid;gap:11px;width:100%;max-width:590px;margin-inline:auto}
+.showcase-stack{position:relative;isolation:isolate;display:grid;grid-template-columns:15% minmax(0,1fr);padding:55px 0 40px 4px}
+.showcase-frame{grid-area:1/2;min-width:0;background:#fff;border:1px solid #dbe5d7;border-radius:18px;box-shadow:0 22px 42px #23402226;overflow:hidden}
+.showcase-frame[hidden]{display:none}
+.showcase-frame[data-layer=back]{position:absolute;grid-area:auto;top:25px;left:8px;width:79%;transform:rotate(-5deg);transform-origin:center;z-index:0;pointer-events:none}
+.showcase-frame[data-layer=front]{position:relative;z-index:1}
+.showcase-bar{display:flex;gap:12px;align-items:center;background:#edf1e9;border-bottom:1px solid #dee8d9;padding:9px 12px;color:#4c5b4c;font-size:12px;font-weight:700}
+.showcase-site{flex:1;min-width:0;border-radius:7px;background:#fff;padding:4px 9px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.showcase-lights{display:flex;gap:5px;flex:none}
+.showcase-lights i{width:9px;height:9px;border-radius:50%;background:#ed837a}
+.showcase-lights i:nth-child(2){background:#efbd56}
+.showcase-lights i:nth-child(3){background:#72b97d}
 .showcase-frame a{display:block;aspect-ratio:1672/941;background:#f5f8f4}
 .showcase-frame a:focus-visible{outline-offset:-3px}
 .showcase-frame img{display:block;width:100%;height:100%;object-fit:contain}
+.showcase-note{position:absolute;z-index:2;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e6ede2;padding:8px 11px;border-radius:12px;box-shadow:0 9px 27px #233f211c;font-size:12px;line-height:1.45;pointer-events:none}
+.showcase-note small{font-size:10px;margin-top:2px}
+.showcase-note-icon{width:29px;height:29px;display:grid;place-items:center;flex:none;border-radius:9px;background:#eaf5e4;color:#3c831b;font-size:15px}
+.showcase-pin{width:12px;height:12px;border:2px solid currentColor;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center}
+.showcase-pin::after{content:"";width:3px;height:3px;border-radius:50%;background:currentColor}
+.showcase-note-map{top:0;right:9px}
+.showcase-note-chat{bottom:7px;left:12px}
 .showcase-options{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
 .showcase-options button{border:1px solid #dbe5d7;background:#fff;color:#344636;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:750}
 .showcase-options button[aria-pressed=true]{background:#18351b;color:white;border-color:#18351b}
 .showcase-options button:hover{border-color:#448e31}
-@media(max-width:760px){.hero-showcase{margin-top:10px}}
+@media(max-width:760px){
+  .hero-showcase{margin-top:10px}
+  .showcase-stack{padding-top:45px;padding-bottom:32px;grid-template-columns:9% minmax(0,1fr)}
+  .showcase-frame[data-layer=back]{top:20px;left:7px;transform:rotate(-4deg)}
+  .showcase-note{padding:5px 8px;font-size:10px}
+  .showcase-note-icon{width:23px;height:23px;font-size:12px}
+  .showcase-note small{display:none}
+  .showcase-note-chat{bottom:4px;left:7px}
+  .showcase-bar{padding:6px 8px;font-size:10px}
+  .showcase-lights i{width:7px;height:7px}
+}
 @media(max-width:370px){.showcase-options button{padding-inline:9px}}
+@media(max-width:420px){.showcase-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-inline:42px}}

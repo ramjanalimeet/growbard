@@ -1,13 +1,21 @@
 const previewButtons = [...document.querySelectorAll('.showcase-options button')];
-for (const button of previewButtons) {
+const previewFrames = previewButtons.map((button) => document.getElementById(button.getAttribute('aria-controls')));
+
+previewButtons.forEach((button, selectedIndex) => {
   button.addEventListener('click', () => {
-    for (const option of previewButtons) {
-      const selected = option === button;
-      option.setAttribute('aria-pressed', String(selected));
-      document.getElementById(option.getAttribute('aria-controls')).hidden = !selected;
-    }
+    const previousIndex = (selectedIndex + previewFrames.length - 1) % previewFrames.length;
+    previewFrames.forEach((frame, index) => {
+      const selected = index === selectedIndex;
+      const behind = index === previousIndex;
+      frame.hidden = !selected && !behind;
+      frame.inert = !selected;
+      if (selected) frame.removeAttribute('aria-hidden');
+      else frame.setAttribute('aria-hidden', 'true');
+      frame.dataset.layer = selected ? 'front' : 'back';
+      previewButtons[index].setAttribute('aria-pressed', String(selected));
+    });
   });
-}
+});
 
 const form = document.querySelector('#order-form');
 const result = document.querySelector('#order-result');
