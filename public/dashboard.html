@@ -25,6 +25,10 @@
         <p>Project management</p>
         <button type="button" data-view="projects" data-icon="folder">Projects</button>
         <button type="button" data-view="earnings" data-icon="earnings">Earnings</button>
+      </div>
+      <div class="workspace-group">
+        <p>Finance Management</p>
+        <button type="button" data-view="fund" data-icon="balance">Company Fund</button>
         <button type="button" data-view="costs" data-icon="costs">Costs</button>
       </div>
     </nav>
@@ -40,6 +44,7 @@
     <p id="dashboard-status" role="status"></p>
     <section id="metrics" class="workspace-metrics" aria-label="Business summary" hidden></section>
     <section id="records" class="workspace-records" aria-label="Records">
+      <div id="fund-costs-heading" class="fund-costs-heading" hidden><h2>Costs</h2><a class="records-link" href="#costs">View costs</a></div>
       <div class="workspace-toolbar">
         <div id="list-tabs" class="workspace-tabs" role="group" aria-label="Filter by status"></div>
         <div class="workspace-search"><div class="workspace-search-field" data-icon="search"><input id="record-search" type="search" aria-label="Search records" placeholder="Search…"></div><span id="record-count" aria-live="polite"></span></div>
@@ -69,6 +74,8 @@
     <div class="workspace-menu-links">
       <button type="button" data-view="offer" data-icon="page">Landing Page</button>
       <button type="button" data-view="earnings" data-icon="earnings">Earnings</button>
+      <p class="workspace-menu-group">Finance Management</p>
+      <button type="button" data-view="fund" data-icon="balance">Company Fund</button>
       <button type="button" data-view="costs" data-icon="costs">Costs</button>
       <a href="/offer" data-icon="external">View website</a>
       <button type="button" data-logout data-icon="logout">Sign out</button>

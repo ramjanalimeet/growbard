@@ -1,7 +1,7 @@
 const $ = (selector) => document.querySelector(selector);
 const views = {
   overview: 'Overview', leads: 'Leads', bookings: 'Bookings', offer: 'Landing Page',
-  projects: 'Projects', earnings: 'Earnings', costs: 'Costs',
+  projects: 'Projects', earnings: 'Earnings', fund: 'Company Fund', costs: 'Costs',
 };
 const icons = {
   home: 'M3 10 12 3l9 7v10H5V10m5 10v-6h4v6',
@@ -27,7 +27,7 @@ const icons = {
 };
 const viewIcons = {
   overview:'home', leads:'inbox', bookings:'calendar', offer:'page',
-  projects:'folder', earnings:'earnings', costs:'costs',
+  projects:'folder', earnings:'earnings', fund:'balance', costs:'costs',
 };
 const emptyCopy = {
   leads:['No leads yet', 'Requests from your offer form will appear here.'],
@@ -167,8 +167,13 @@ const headers = {
   costs:['Description','Amount','Status','Date','Project','Notes','Actions'],
 };
 
+function tableView() {
+  if (current === 'overview') return 'leads';
+  return current === 'fund' ? 'costs' : current;
+}
+
 function renderTable() {
-  const view = current === 'overview' ? 'leads' : current;
+  const view = tableView();
   const needle = $('#record-search').value.trim().toLowerCase();
   const rows = rowsFor(view).filter((row) => (filter === 'all' || row.status === filter) &&
     [...Object.values(row), view === 'earnings' || view === 'costs' ? projectName(row.project_id) : '']
@@ -225,10 +230,22 @@ function renderTable() {
   list.replaceChildren(table);
 }
 
+function ledgerTotal(kind, include) {
+  return rowsFor(kind).reduce((sum, row) => sum + (include(row.status) ? row.amount : 0), 0);
+}
+
 function metrics() {
-  const total = (kind) => rowsFor(kind).reduce((sum, row) => sum + (row.status === 'settled' ? row.amount : 0), 0);
-  const earnings = total('earnings');
-  const costs = total('costs');
+  const isSettled = (status) => status === 'settled';
+  const earnings = ledgerTotal('earnings', isSettled);
+  const costs = ledgerTotal('costs', isSettled);
+  if (current === 'fund') {
+    return [
+      ['Available Fund', 'balance', '', money.format((earnings - costs) / 100), 'Income received minus paid costs'],
+      ['Total Projects', 'folder', 'projects', digits.format(data.projects.length)],
+      ['Total Costs', 'costs', 'costs', money.format(ledgerTotal('costs', (status) => status !== 'void') / 100), 'Paid and pending costs'],
+      ['Income Received', 'earnings', 'earnings', money.format(earnings / 100)],
+    ];
+  }
   return [
     ['New leads', 'inbox', 'leads', digits.format(data.orders.filter((row) => row.status === 'new').length)],
     ['Upcoming bookings', 'calendar', 'bookings', digits.format(data.meetings.filter((row) => row.status === 'scheduled' && row.starts >= new Date().toISOString()).length)],
@@ -242,11 +259,12 @@ function metrics() {
 function render() {
   const offer = current === 'offer';
   const overview = current === 'overview';
+  const fund = current === 'fund';
   $('#breadcrumb').textContent = 'Growbard / ' + views[current];
   $('#view-title').textContent = views[current];
   $('#view-icon').replaceChildren(makeIcon(viewIcons[current]));
   const add = $('#new-record');
-  const addView = overview ? 'bookings' : current;
+  const addView = overview ? 'bookings' : tableView();
   add.hidden = !titles[addView];
   add.querySelector('span').textContent = titles[addView] ? 'New ' + titles[addView] : '';
   add.onclick = () => openEditor(addView);
@@ -254,16 +272,18 @@ function render() {
     if (item.dataset.view === current) item.setAttribute('aria-current', 'page');
     else item.removeAttribute('aria-current');
   }
-  $('#mobile-more').classList.toggle('is-current', ['offer','earnings','costs'].includes(current));
+  $('#mobile-more').classList.toggle('is-current', ['offer','earnings','fund','costs'].includes(current));
   $('#records').hidden = offer;
   $('#offer-editor').hidden = !offer;
-  $('#metrics').hidden = !overview;
+  $('#metrics').hidden = !overview && !fund;
+  $('#metrics').classList.toggle('fund-metrics', fund);
+  $('#fund-costs-heading').hidden = !fund;
   if (offer) {
     for (const [key, value] of Object.entries(data.offer)) $('#offer-editor').elements.namedItem(key).value = value;
     return;
   }
-  if (overview) {
-    $('#metrics').replaceChildren(...metrics().map(([label, icon, route, value]) => {
+  if (overview || fund) {
+    $('#metrics').replaceChildren(...metrics().map(([label, icon, route, value, note]) => {
       const card = el(route ? 'a' : 'article', null, 'metric-card');
       if (route) card.href = '#' + route;
       else card.classList.add('metric-balance');
@@ -273,6 +293,7 @@ function render() {
       top.append(mark);
       if (route) top.append(makeIcon('arrow'));
       card.append(top, el('small', label), el('strong', value));
+      if (note) card.append(el('small', note, 'metric-note'));
       return card;
     }));
   }
@@ -284,7 +305,7 @@ function render() {
     tabs.replaceChildren(el('h2', 'Recent leads'), all);
   }
   else {
-    const items = [['all','All'], ...Object.entries(stages[current])];
+    const items = [['all','All'], ...Object.entries(stages[tableView()])];
     tabs.replaceChildren(...items.map(([status,label]) => {
       const button = el('button', label);
       button.type = 'button';
