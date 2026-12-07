@@ -11,7 +11,6 @@ export async function getOffer(db) {
 const text = (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const statuses = {
   projects: ['planned', 'active', 'review', 'completed', 'archived'],
-  employees: ['active', 'inactive'],
   ledger: ['pending', 'settled', 'void'],
 };
 
@@ -26,13 +25,12 @@ function invalid(message) {
 }
 
 export async function getWorkspace(db) {
-  const [projects, employees, ledger, offer] = await Promise.all([
+  const [projects, ledger, offer] = await Promise.all([
     db.prepare('SELECT * FROM projects ORDER BY id DESC').all(),
-    db.prepare('SELECT * FROM employees ORDER BY name, id').all(),
     db.prepare('SELECT * FROM ledger ORDER BY booked_on DESC, id DESC').all(),
     getOffer(db),
   ]);
-  return { projects: projects.results, employees: employees.results, ledger: ledger.results, offer: offer || defaultOffer };
+  return { projects: projects.results, ledger: ledger.results, offer: offer || defaultOffer };
 }
 
 export async function updateOffer(db, body) {
@@ -70,12 +68,6 @@ export async function saveRecord(db, table, id, body) {
     statement = id ? 'UPDATE projects SET title=?, client=?, due=?, status=?, notes=? WHERE id=?'
       : 'INSERT INTO projects (title, client, due, status, notes) VALUES (?, ?, ?, ?, ?)';
     values = [title, client, due, status, notes];
-  } else if (table === 'employees') {
-    const name = text(body.name, 100);
-    if (!name) invalid('Enter an employee name.');
-    statement = id ? 'UPDATE employees SET name=?, role=?, phone=?, status=?, notes=? WHERE id=?'
-      : 'INSERT INTO employees (name, role, phone, status, notes) VALUES (?, ?, ?, ?, ?)';
-    values = [name, text(body.role, 80), text(body.phone, 32), status, notes];
   } else {
     const kind = body.kind;
     const title = text(body.title, 120);

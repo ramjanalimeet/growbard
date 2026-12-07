@@ -140,7 +140,7 @@ export async function handleApi(request, { db, password, address, secure }) {
       if (!await convertLead(db, leadProject[1])) throw problem('Lead not found.', 404);
       return send(200, { ok: true });
     }
-    const record = /^\/api\/(projects|employees|ledger)(?:\/(\d{1,12}))?$/.exec(pathname);
+    const record = /^\/api\/(projects|ledger)(?:\/(\d{1,12}))?$/.exec(pathname);
     if (record && ((method === 'POST' && !record[2]) || (method === 'PATCH' && record[2]))) {
       if (!await saveRecord(db, record[1], record[2] ? Number(record[2]) : null, await readBody(request))) {
         throw problem('Record not found.', 404);

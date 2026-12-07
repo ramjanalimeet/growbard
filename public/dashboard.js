@@ -1,7 +1,7 @@
 const $ = (selector) => document.querySelector(selector);
 const views = {
   overview: 'Overview', leads: 'Leads', bookings: 'Bookings', offer: 'Landing Page',
-  projects: 'Projects', earnings: 'Earnings', costs: 'Costs', employees: 'Employees',
+  projects: 'Projects', earnings: 'Earnings', costs: 'Costs',
 };
 const icons = {
   home: 'M3 10 12 3l9 7v10H5V10m5 10v-6h4v6',
@@ -11,7 +11,13 @@ const icons = {
   folder: 'M3 6h7l2 2h9v11H3z',
   earnings: 'M4 19h16M7 15l5-5 3 2 5-6m-4 0h4v4',
   costs: 'M5 4h14v16H5zm3 5h8m-8 4h8m-8 4h4',
-  people: 'M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2m17 0v-2a4 4 0 0 0-3-4M13 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zm5-3a3.5 3.5 0 0 1 0 7',
+  plus: 'M12 5v14M5 12h14',
+  close: 'm6 6 12 12M18 6 6 18',
+  search: 'M20 20l-4.5-4.5M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z',
+  edit: 'm4 20 4-.8L20 7l-3-3L5 16l-1 4Zm11-14 3 3',
+  more: 'M5 12h.01m6.99 0h.01m6.99 0h.01',
+  settings: 'M4 7h16M4 17h16M8 4v6m8 4v6',
+  balance: 'M4 7h16v13H4zM4 7V5l12-2v4m4 5h-5v3h5',
   external: 'M13 4h7v7m0-7-9 9m7 0v7H4V6h7',
   logout: 'M12 4H5v16h7m-3-8h11m-4-4 4 4-4 4',
 };
@@ -21,11 +27,10 @@ const stages = {
   projects: { planned: 'Planned', active: 'Active', review: 'In review', completed: 'Completed', archived: 'Archived' },
   earnings: { pending: 'Pending', settled: 'Received', void: 'Cancelled' },
   costs: { pending: 'Pending', settled: 'Paid', void: 'Cancelled' },
-  employees: { active: 'Active', inactive: 'Inactive' },
 };
-const titles = { bookings:'booking', projects:'project', earnings:'income entry', costs:'cost entry', employees:'employee' };
-const lists = { leads:'orders', bookings:'meetings', projects:'projects', earnings:'ledger', costs:'ledger', employees:'employees' };
-const routes = { bookings:'meetings', projects:'projects', earnings:'ledger', costs:'ledger', employees:'employees' };
+const titles = { bookings:'booking', projects:'project', earnings:'income entry', costs:'cost entry' };
+const lists = { leads:'orders', bookings:'meetings', projects:'projects', earnings:'ledger', costs:'ledger' };
+const routes = { bookings:'meetings', projects:'projects', earnings:'ledger', costs:'ledger' };
 const money = new Intl.NumberFormat('en-GB', { style:'currency', currency:'BDT', currencyDisplay:'code', maximumFractionDigits:2 });
 const digits = new Intl.NumberFormat('en-GB');
 const time = new Intl.DateTimeFormat('en-GB', { dateStyle:'medium', timeStyle:'short', timeZone:'Asia/Dhaka' });
@@ -52,8 +57,9 @@ async function api(route, method = 'GET', values) {
   return payload;
 }
 
-function action(label, fn) {
+function action(label, fn, icon) {
   const button = el('button', label, 'btn outline');
+  if (icon) button.prepend(makeIcon(icon));
   button.type = 'button';
   button.onclick = async () => {
     button.disabled = true;
@@ -115,7 +121,7 @@ function projectName(id) {
 }
 
 function cells(view, row) {
-  const edit = () => action('Edit', () => openEditor(view, row));
+  const edit = () => action('Edit', () => openEditor(view, row), 'edit');
   if (view === 'leads') {
     const phone = el('a', row.phone);
     phone.href = 'tel:' + row.phone;
@@ -127,13 +133,12 @@ function cells(view, row) {
       if (!project) await api('orders/' + row.reference + '/project', 'POST');
       location.hash = 'projects';
       await refresh();
-    });
+    }, project ? 'folder' : 'plus');
     return [contact, detail(row.business || '—', [row.area, row.category].filter(Boolean).join(' · ')),
       stageSelect(view, row), time.format(new Date(row.created)), detail(row.message || '—', row.reference), button];
   }
   if (view === 'bookings') return [row.title, stageSelect(view, row), time.format(new Date(row.starts)), edit()];
   if (view === 'projects') return [detail(row.title, row.lead_reference), row.client, badge(view, row.status), row.due, row.notes, edit()];
-  if (view === 'employees') return [row.name, row.role, row.phone, badge(view, row.status), row.notes, edit()];
   return [row.title, money.format(row.amount / 100), badge(view, row.status), row.booked_on, projectName(row.project_id), row.notes, edit()];
 }
 
@@ -141,7 +146,6 @@ const headers = {
   leads:['Client','Business','Status','Received','Message / Reference','Actions'],
   bookings:['Subject','Status','Date and time','Actions'],
   projects:['Project','Client','Status','Due date','Notes','Actions'],
-  employees:['Name','Role','Phone','Status','Notes','Actions'],
   earnings:['Description','Amount','Status','Date','Project','Notes','Actions'],
   costs:['Description','Amount','Status','Date','Project','Notes','Actions'],
 };
@@ -156,7 +160,9 @@ function renderTable() {
   $('#record-count').textContent = digits.format(visible.length) + (visible.length === 1 ? ' record' : ' records');
   const list = $('#list');
   if (!visible.length) {
-    list.replaceChildren(el('p', 'No records found.', 'workspace-empty'));
+    const empty = el('div', null, 'workspace-empty');
+    empty.append(makeIcon('inbox'), el('p', 'No records found.'));
+    list.replaceChildren(empty);
     return;
   }
   const table = el('table');
@@ -189,12 +195,12 @@ function metrics() {
   const earnings = total('earnings');
   const costs = total('costs');
   return [
-    ['New leads', digits.format(data.orders.filter((row) => row.status === 'new').length)],
-    ['Upcoming bookings', digits.format(data.meetings.filter((row) => row.status === 'scheduled' && row.starts >= new Date().toISOString()).length)],
-    ['Active projects', digits.format(data.projects.filter((row) => ['active','review'].includes(row.status)).length)],
-    ['Income received', money.format(earnings / 100)],
-    ['Costs paid', money.format(costs / 100)],
-    ['Net balance', money.format((earnings - costs) / 100)],
+    ['New leads', 'inbox', digits.format(data.orders.filter((row) => row.status === 'new').length)],
+    ['Upcoming bookings', 'calendar', digits.format(data.meetings.filter((row) => row.status === 'scheduled' && row.starts >= new Date().toISOString()).length)],
+    ['Active projects', 'folder', digits.format(data.projects.filter((row) => ['active','review'].includes(row.status)).length)],
+    ['Income received', 'earnings', money.format(earnings / 100)],
+    ['Costs paid', 'costs', money.format(costs / 100)],
+    ['Net balance', 'balance', money.format((earnings - costs) / 100)],
   ];
 }
 
@@ -205,12 +211,13 @@ function render() {
   $('#view-title').textContent = views[current];
   const add = $('#new-record');
   add.hidden = !titles[current];
-  add.textContent = titles[current] ? '+ New ' + titles[current] : '';
+  add.querySelector('span').textContent = titles[current] ? 'New ' + titles[current] : '';
   add.onclick = () => openEditor(current);
   for (const item of document.querySelectorAll('[data-view]')) {
     if (item.dataset.view === current) item.setAttribute('aria-current', 'page');
     else item.removeAttribute('aria-current');
   }
+  $('#mobile-more').classList.toggle('is-current', ['offer','earnings','costs'].includes(current));
   $('#records').hidden = offer;
   $('#offer-editor').hidden = !offer;
   $('#metrics').hidden = !overview;
@@ -219,9 +226,11 @@ function render() {
     return;
   }
   if (overview) {
-    $('#metrics').replaceChildren(...metrics().map(([label, value]) => {
+    $('#metrics').replaceChildren(...metrics().map(([label, icon, value]) => {
       const card = el('article');
-      card.append(el('small', label), el('strong', value));
+      const mark = el('span', null, 'metric-icon');
+      mark.append(makeIcon(icon));
+      card.append(mark, el('small', label), el('strong', value));
       return card;
     }));
   }
@@ -272,7 +281,6 @@ const datePart = (iso) => iso ? new Date(new Date(iso).valueOf() + 21_600_000).t
 const fieldsByView = {
   bookings: [['title','Booking subject','text',120,true],['starts','Date and time (Dhaka)','datetime-local',0,true]],
   projects: [['title','Project name','text',120,true],['client','Client','text',100],['due','Due date','date']],
-  employees: [['name','Employee name','text',100,true],['role','Role','text',80],['phone','Phone','tel',32]],
 };
 const ledgerFields = [['title','Description','text',120,true],['amount','Amount (BDT)','number',0,true],['booked_on','Date','date',0,true],['project_id','Project','project']];
 
@@ -356,21 +364,45 @@ bindForm('#offer-editor','offer','PATCH','#dashboard-status',async () => {
 });
 
 $('#record-search').oninput = renderTable;
-$('#logout').onclick = async () => {
-  try { await api('logout', 'POST'); await refresh(); }
-  catch (error) { $('#dashboard-status').textContent = error.message; }
-};
-for (const nav of document.querySelectorAll('[data-icon]')) {
+const workspaceMenu = $('#workspace-menu');
+const menuControls = [$('#mobile-more'), $('#mobile-tools')];
+for (const control of menuControls) {
+  control.onclick = () => {
+    workspaceMenu.showModal();
+    control.setAttribute('aria-expanded', 'true');
+  };
+}
+workspaceMenu.addEventListener('close', () => {
+  for (const control of menuControls) control.setAttribute('aria-expanded', 'false');
+});
+matchMedia('(max-width: 740px)').addEventListener('change', (event) => {
+  if (!event.matches && workspaceMenu.open) workspaceMenu.close();
+});
+for (const logout of document.querySelectorAll('[data-logout]')) {
+  logout.onclick = async () => {
+    if (workspaceMenu.open) workspaceMenu.close();
+    try { await api('logout', 'POST'); await refresh(); }
+    catch (error) { $('#dashboard-status').textContent = error.message; }
+  };
+}
+function makeIcon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('class','workspace-icon');
   svg.setAttribute('aria-hidden','true');
   svg.setAttribute('viewBox','0 0 24 24');
   const path = document.createElementNS(svg.namespaceURI,'path');
-  path.setAttribute('d',icons[nav.dataset.icon]);
+  path.setAttribute('d',icons[name]);
   svg.append(path);
-  nav.prepend(svg);
+  return svg;
 }
-for (const item of document.querySelectorAll('[data-view]')) item.onclick = () => { location.hash = item.dataset.view; };
+for (const item of document.querySelectorAll('[data-icon]')) item.prepend(makeIcon(item.dataset.icon));
+for (const item of document.querySelectorAll('[data-view]')) {
+  item.onclick = () => {
+    if (workspaceMenu.open) workspaceMenu.close();
+    if (current === item.dataset.view) return;
+    location.hash = item.dataset.view;
+  };
+}
 function syncView() {
   const candidate = location.hash.slice(1);
   const aliases = { orders:'leads', contacts:'leads', meetings:'bookings' };
@@ -380,6 +412,10 @@ function syncView() {
   $('#record-search').value = '';
   if (data) render();
 }
-window.addEventListener('hashchange', syncView);
+window.addEventListener('hashchange', () => {
+  syncView();
+  window.scrollTo(0, 0);
+  $('#view-title').focus({ preventScroll:true });
+});
 syncView();
 refresh();

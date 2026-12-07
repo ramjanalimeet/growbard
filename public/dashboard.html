@@ -15,6 +15,7 @@
     <a class="workspace-brand" href="/dashboard"><span aria-hidden="true">G</span><strong>Growbard</strong></a>
     <nav aria-label="Dashboard">
       <div class="workspace-group">
+        <p>Workspace</p>
         <button type="button" data-view="overview" data-icon="home">Overview</button>
         <button type="button" data-view="leads" data-icon="inbox">Leads</button>
         <button type="button" data-view="bookings" data-icon="calendar">Bookings</button>
@@ -25,20 +26,23 @@
         <button type="button" data-view="projects" data-icon="folder">Projects</button>
         <button type="button" data-view="earnings" data-icon="earnings">Earnings</button>
         <button type="button" data-view="costs" data-icon="costs">Costs</button>
-        <button type="button" data-view="employees" data-icon="people">Employees</button>
       </div>
     </nav>
-    <div class="workspace-sidebar-footer"><a href="/offer" data-icon="external">View website</a><button type="button" id="logout" data-icon="logout">Sign out</button></div>
+    <div class="workspace-sidebar-footer"><a href="/offer" data-icon="external">View website</a><button type="button" data-logout data-icon="logout">Sign out</button></div>
   </aside>
+  <header class="workspace-app-header">
+    <a class="workspace-brand" href="/dashboard"><span aria-hidden="true">G</span><strong>Growbard</strong></a>
+    <button type="button" id="mobile-tools" class="btn outline" data-icon="settings" aria-label="Workspace tools" aria-controls="workspace-menu" aria-expanded="false"></button>
+  </header>
   <main class="workspace-main">
     <div class="workspace-top"><span id="breadcrumb"></span><span>Dhaka time · UTC+6</span></div>
-    <div class="workspace-heading"><h1 id="view-title"></h1><button type="button" id="new-record" class="btn dark" hidden></button></div>
+    <div class="workspace-heading"><h1 id="view-title" tabindex="-1"></h1><button type="button" id="new-record" class="btn dark" data-icon="plus" hidden><span></span></button></div>
     <p id="dashboard-status" role="status"></p>
     <div id="metrics" class="workspace-metrics" hidden></div>
     <section id="records">
       <div class="workspace-toolbar">
         <div id="list-tabs" class="workspace-tabs" role="group" aria-label="Filter by status"></div>
-        <div class="workspace-search"><input id="record-search" type="search" aria-label="Search records" placeholder="Search…"><span id="record-count" aria-live="polite"></span></div>
+        <div class="workspace-search"><div class="workspace-search-field" data-icon="search"><input id="record-search" type="search" aria-label="Search records" placeholder="Search…"></div><span id="record-count" aria-live="polite"></span></div>
       </div>
       <div id="list" class="workspace-list"></div>
     </section>
@@ -49,9 +53,29 @@
       <div class="workspace-editor-actions"><button class="btn dark">Publish changes</button><a class="btn outline" href="/offer">View offer page ↗</a></div>
     </form>
   </main>
+  <nav class="workspace-app-nav" aria-label="Mobile dashboard">
+    <button type="button" data-view="overview" data-icon="home">Home</button>
+    <button type="button" data-view="leads" data-icon="inbox">Leads</button>
+    <button type="button" data-view="bookings" data-icon="calendar">Bookings</button>
+    <button type="button" data-view="projects" data-icon="folder">Projects</button>
+    <button type="button" id="mobile-more" data-icon="more" aria-controls="workspace-menu" aria-expanded="false">More</button>
+  </nav>
+  <dialog id="workspace-menu" class="workspace-menu" aria-labelledby="workspace-menu-title">
+    <div class="dialog-heading">
+      <h2 id="workspace-menu-title">Workspace</h2>
+      <form method="dialog"><button class="btn outline" data-icon="close" aria-label="Close menu"></button></form>
+    </div>
+    <div class="workspace-menu-links">
+      <button type="button" data-view="offer" data-icon="page">Landing Page</button>
+      <button type="button" data-view="earnings" data-icon="earnings">Earnings</button>
+      <button type="button" data-view="costs" data-icon="costs">Costs</button>
+      <a href="/offer" data-icon="external">View website</a>
+      <button type="button" data-logout data-icon="logout">Sign out</button>
+    </div>
+  </dialog>
   <dialog id="record-dialog" aria-labelledby="record-title">
     <form id="record-form">
-      <div class="dialog-heading"><h2 id="record-title"></h2><button type="button" class="btn outline" id="close-record" aria-label="Close dialog">×</button></div>
+      <div class="dialog-heading"><h2 id="record-title"></h2><button type="button" class="btn outline" id="close-record" data-icon="close" aria-label="Close dialog"></button></div>
       <div id="record-fields" class="record-fields"></div>
       <p id="record-error" role="alert"></p>
       <div class="workspace-editor-actions"><button class="btn dark">Save changes</button></div>
