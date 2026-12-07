@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 108" role="img" aria-labelledby="title">
+  <title id="title">Growbard — Website Developing &amp; SEO Service</title>
+  <path fill="#08ad00" d="M129 1H58C25 1 0 25 0 56c0 32 25 51 57 51h75V61c0-16-10-24-25-24H55a13 13 0 0 0 0 26h37V49l23 21-23 22V80H59c-18 0-32-10-32-25 0-17 15-29 33-29h53c12 0 16-12 16-25Z"/>
+  <path stroke="#afb6ad" stroke-width="2" d="M149 15v78"/>
+  <g font-family="Arial, sans-serif">
+    <text x="162" y="71" fill="#111514" font-size="74" font-weight="900" letter-spacing="-3.6" textLength="374" lengthAdjust="spacingAndGlyphs">Grow<tspan fill="#08ad00">bard</tspan></text>
+    <text x="167" y="98" fill="#424945" font-size="20" font-weight="600" textLength="365" lengthAdjust="spacingAndGlyphs">Website Developing &amp; SEO Service</text>
+  </g>
+</svg>

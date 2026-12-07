@@ -40,3 +40,5 @@ td a{color:#1f6e15;text-decoration:underline}
 .dashboard [role=status]:not(:empty){color:#376527;margin-bottom:10px}
 .boot-status{margin:24px}
 @media(max-width:690px){.shell{display:block}.sidebar{border-right:0;border-bottom:1px solid var(--line);gap:8px}.sidebar nav,.sidebar-bottom{display:flex;flex-wrap:wrap;gap:3px}.nav-group,.sidebar nav button span{display:none}.dashboard-main{padding:0 12px 20px}.metrics{grid-template-columns:repeat(2,1fr)}.panel-heading{flex-wrap:wrap}}
+
+.sidebar .brand img{width:160px;max-width:100%}

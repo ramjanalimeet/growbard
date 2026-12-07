@@ -12,7 +12,7 @@ npm run check
 npm start
 ```
 
-Open port 3000 for the landing page and visit `/dashboard` to sign in. Set `DASHBOARD_PASSWORD` in the server environment to choose a password. Otherwise, the first startup generates a password in `data/dashboard-password`, readable by the account running the server.
+Open `/offer` on port 3000 for the landing page and visit `/dashboard` to sign in. Set `DASHBOARD_PASSWORD` in the server environment to choose a password. Otherwise, the first startup generates a password in `data/dashboard-password`, readable by the account running the server.
 
 Orders and meetings are stored in SQLite under `data/`. The project list shows orders marked in progress or completed. Meeting times entered in the dashboard use Asia/Dhaka.
 

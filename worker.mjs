@@ -12,7 +12,11 @@ export default {
         secure: url.protocol === 'https:',
       });
     } else {
-      if (url.pathname === '/') url.pathname = '/index.html';
+      if (url.pathname === '/') {
+        url.pathname = '/offer';
+        return Response.redirect(url, 308);
+      }
+      if (url.pathname === '/offer' || url.pathname === '/offer/') url.pathname = '/index.html';
       if (url.pathname === '/dashboard' || url.pathname === '/dashboard/') url.pathname = '/dashboard.html';
       upstream = await env.ASSETS.fetch(new Request(url, request));
     }

@@ -20,7 +20,10 @@ const database = new DatabaseSync(path.join(dataDir, 'growbard.sqlite'));
 database.exec('PRAGMA journal_mode = WAL');
 database.exec(readFileSync(path.join(__dirname, 'migrations/0001_initial.sql'), 'utf8'));
 const staticFiles = {
-  '/': ['public/index.html', 'text/html'],
+  '/offer': ['public/index.html', 'text/html'],
+  '/offer/': ['public/index.html', 'text/html'],
+  '/assets/growbard-logo.svg': ['public/assets/growbard-logo.svg', 'image/svg+xml'],
+  '/assets/whatsapp.svg': ['public/assets/whatsapp.svg', 'image/svg+xml'],
   '/dashboard': ['public/dashboard.html', 'text/html'],
   '/dashboard/': ['public/dashboard.html', 'text/html'],
   '/style.css': ['public/style.css', 'text/css'],
@@ -54,7 +57,11 @@ async function start() {
     const headers = new Headers();
     setSecurityHeaders(headers);
     try {
-      if (pathname.startsWith('/api/')) {
+      if (pathname === '/' && ['GET', 'HEAD'].includes(method)) {
+        headers.set('Location', '/offer' + url.search);
+        outgoing.writeHead(308, Object.fromEntries(headers));
+        outgoing.end();
+      } else if (pathname.startsWith('/api/')) {
         const body = method === 'GET' || method === 'HEAD' ? undefined : incoming;
         const request = new Request(url, { method, headers: incoming.headers, body, duplex: 'half' });
         const response = await handleApi(request, {
