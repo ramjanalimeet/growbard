@@ -1,3 +1,14 @@
+const previewButtons = [...document.querySelectorAll('.showcase-options button')];
+for (const button of previewButtons) {
+  button.addEventListener('click', () => {
+    for (const option of previewButtons) {
+      const selected = option === button;
+      option.setAttribute('aria-pressed', String(selected));
+      document.getElementById(option.getAttribute('aria-controls')).hidden = !selected;
+    }
+  });
+}
+
 const form = document.querySelector('#order-form');
 const result = document.querySelector('#order-result');
 form.addEventListener('submit', async (event) => {
