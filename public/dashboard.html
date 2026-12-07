@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Growbard — Dashboard</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/dashboard.css"><script defer src="/dashboard.js"></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Growbard — Dashboard</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/dashboard.css"><script defer src="/dashboard.js"></script></head>
 <body class="dashboard">
 <main id="login-view" class="login-view" hidden>
   <form id="login-form" class="card">
@@ -35,11 +35,11 @@
     <button type="button" id="mobile-tools" class="btn outline" data-icon="settings" aria-label="Workspace tools" aria-controls="workspace-menu" aria-expanded="false"></button>
   </header>
   <main class="workspace-main">
-    <div class="workspace-top"><span id="breadcrumb"></span><span>Dhaka time · UTC+6</span></div>
-    <div class="workspace-heading"><h1 id="view-title" tabindex="-1"></h1><button type="button" id="new-record" class="btn dark" data-icon="plus" hidden><span></span></button></div>
+    <div class="workspace-top"><span id="breadcrumb"></span><span class="workspace-time" data-icon="clock">Dhaka time · UTC+6</span></div>
+    <div class="workspace-heading"><div class="workspace-heading-copy"><span id="view-icon" class="view-icon"></span><h1 id="view-title" tabindex="-1"></h1></div><button type="button" id="new-record" class="btn dark" data-icon="plus" hidden><span></span></button></div>
     <p id="dashboard-status" role="status"></p>
-    <div id="metrics" class="workspace-metrics" hidden></div>
-    <section id="records">
+    <section id="metrics" class="workspace-metrics" aria-label="Business summary" hidden></section>
+    <section id="records" class="workspace-records" aria-label="Records">
       <div class="workspace-toolbar">
         <div id="list-tabs" class="workspace-tabs" role="group" aria-label="Filter by status"></div>
         <div class="workspace-search"><div class="workspace-search-field" data-icon="search"><input id="record-search" type="search" aria-label="Search records" placeholder="Search…"></div><span id="record-count" aria-live="polite"></span></div>
@@ -47,10 +47,11 @@
       <div id="list" class="workspace-list"></div>
     </section>
     <form id="offer-editor" class="workspace-editor" hidden>
+      <div class="workspace-editor-heading"><h2>Hero content</h2><p>These fields update the public offer page.</p></div>
       <label>Hero headline<input name="headline" required maxlength="110"></label>
       <label>Hero description<textarea name="description" rows="4" required maxlength="340"></textarea></label>
       <label>Order button label<input name="button" required maxlength="36"></label>
-      <div class="workspace-editor-actions"><button class="btn dark">Publish changes</button><a class="btn outline" href="/offer">View offer page ↗</a></div>
+      <div class="workspace-editor-actions"><a class="btn outline" href="/offer" data-icon="external">View offer page</a><button class="btn dark" data-icon="publish">Publish changes</button></div>
     </form>
   </main>
   <nav class="workspace-app-nav" aria-label="Mobile dashboard">
@@ -78,7 +79,7 @@
       <div class="dialog-heading"><h2 id="record-title"></h2><button type="button" class="btn outline" id="close-record" data-icon="close" aria-label="Close dialog"></button></div>
       <div id="record-fields" class="record-fields"></div>
       <p id="record-error" role="alert"></p>
-      <div class="workspace-editor-actions"><button class="btn dark">Save changes</button></div>
+      <div class="workspace-editor-actions"><button type="button" id="cancel-record" class="btn outline">Cancel</button><button class="btn dark" data-icon="check">Save changes</button></div>
     </form>
   </dialog>
 </div>

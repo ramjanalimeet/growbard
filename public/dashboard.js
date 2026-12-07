@@ -18,8 +18,23 @@ const icons = {
   more: 'M5 12h.01m6.99 0h.01m6.99 0h.01',
   settings: 'M4 7h16M4 17h16M8 4v6m8 4v6',
   balance: 'M4 7h16v13H4zM4 7V5l12-2v4m4 5h-5v3h5',
+  clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2',
+  arrow: 'M5 12h14m-6-6 6 6-6 6',
+  check: 'm5 12 4 4L19 6',
+  publish: 'M12 16V4m-4 4 4-4 4 4M5 15v5h14v-5',
   external: 'M13 4h7v7m0-7-9 9m7 0v7H4V6h7',
   logout: 'M12 4H5v16h7m-3-8h11m-4-4 4 4-4 4',
+};
+const viewIcons = {
+  overview:'home', leads:'inbox', bookings:'calendar', offer:'page',
+  projects:'folder', earnings:'earnings', costs:'costs',
+};
+const emptyCopy = {
+  leads:['No leads yet', 'Requests from your offer form will appear here.'],
+  bookings:['No bookings yet', 'Add a booking to keep track of your next client call.'],
+  projects:['No projects yet', 'Create a project here or start one from a lead.'],
+  earnings:['No income entries yet', 'Record a payment to include it in your earnings.'],
+  costs:['No costs yet', 'Add an expense to track what you spend.'],
 };
 const stages = {
   leads: { new: 'New', contacted: 'Contacted', in_progress: 'In progress', completed: 'Completed', closed: 'Closed' },
@@ -133,6 +148,8 @@ function cells(view, row) {
       if (!project) await api('orders/' + row.reference + '/project', 'POST');
       location.hash = 'projects';
       await refresh();
+      const target = data.projects.find((item) => item.lead_reference === row.reference);
+      if (target) openEditor('projects', target);
     }, project ? 'folder' : 'plus');
     return [contact, detail(row.business || '—', [row.area, row.category].filter(Boolean).join(' · ')),
       stageSelect(view, row), time.format(new Date(row.created)), detail(row.message || '—', row.reference), button];
@@ -161,7 +178,23 @@ function renderTable() {
   const list = $('#list');
   if (!visible.length) {
     const empty = el('div', null, 'workspace-empty');
-    empty.append(makeIcon('inbox'), el('p', 'No records found.'));
+    const hasFilters = needle || filter !== 'all';
+    const [title, description] = hasFilters
+      ? ['No matches', 'Try a different search or clear the filters.']
+      : emptyCopy[view];
+    const mark = el('span', null, 'empty-icon');
+    mark.append(makeIcon(hasFilters ? 'search' : viewIcons[view]));
+    empty.append(mark, el('strong', title), el('p', description));
+    if (hasFilters) {
+      empty.append(action('Clear filters', () => {
+        $('#record-search').value = '';
+        filter = 'all';
+        render();
+        $('#record-search').focus();
+      }));
+    } else if (titles[view]) {
+      empty.append(action('New ' + titles[view], () => openEditor(view), 'plus'));
+    }
     list.replaceChildren(empty);
     return;
   }
@@ -180,6 +213,8 @@ function renderTable() {
     cells(view, row).forEach((value, index) => {
       const cell = line.insertCell();
       cell.setAttribute('role', 'cell');
+      cell.classList.toggle('is-action', index === headers[view].length - 1);
+      cell.classList.toggle('is-empty', value === '' || value === null || value === '—');
       const label = el('span', headers[view][index], 'workspace-cell-label');
       label.setAttribute('aria-hidden', 'true');
       const content = el('div', null, 'workspace-cell-value');
@@ -195,12 +230,12 @@ function metrics() {
   const earnings = total('earnings');
   const costs = total('costs');
   return [
-    ['New leads', 'inbox', digits.format(data.orders.filter((row) => row.status === 'new').length)],
-    ['Upcoming bookings', 'calendar', digits.format(data.meetings.filter((row) => row.status === 'scheduled' && row.starts >= new Date().toISOString()).length)],
-    ['Active projects', 'folder', digits.format(data.projects.filter((row) => ['active','review'].includes(row.status)).length)],
-    ['Income received', 'earnings', money.format(earnings / 100)],
-    ['Costs paid', 'costs', money.format(costs / 100)],
-    ['Net balance', 'balance', money.format((earnings - costs) / 100)],
+    ['New leads', 'inbox', 'leads', digits.format(data.orders.filter((row) => row.status === 'new').length)],
+    ['Upcoming bookings', 'calendar', 'bookings', digits.format(data.meetings.filter((row) => row.status === 'scheduled' && row.starts >= new Date().toISOString()).length)],
+    ['Active projects', 'folder', 'projects', digits.format(data.projects.filter((row) => ['active','review'].includes(row.status)).length)],
+    ['Income received', 'earnings', 'earnings', money.format(earnings / 100)],
+    ['Costs paid', 'costs', 'costs', money.format(costs / 100)],
+    ['Net balance', 'balance', '', money.format((earnings - costs) / 100)],
   ];
 }
 
@@ -209,10 +244,12 @@ function render() {
   const overview = current === 'overview';
   $('#breadcrumb').textContent = 'Growbard / ' + views[current];
   $('#view-title').textContent = views[current];
+  $('#view-icon').replaceChildren(makeIcon(viewIcons[current]));
   const add = $('#new-record');
-  add.hidden = !titles[current];
-  add.querySelector('span').textContent = titles[current] ? 'New ' + titles[current] : '';
-  add.onclick = () => openEditor(current);
+  const addView = overview ? 'bookings' : current;
+  add.hidden = !titles[addView];
+  add.querySelector('span').textContent = titles[addView] ? 'New ' + titles[addView] : '';
+  add.onclick = () => openEditor(addView);
   for (const item of document.querySelectorAll('[data-view]')) {
     if (item.dataset.view === current) item.setAttribute('aria-current', 'page');
     else item.removeAttribute('aria-current');
@@ -226,16 +263,26 @@ function render() {
     return;
   }
   if (overview) {
-    $('#metrics').replaceChildren(...metrics().map(([label, icon, value]) => {
-      const card = el('article');
+    $('#metrics').replaceChildren(...metrics().map(([label, icon, route, value]) => {
+      const card = el(route ? 'a' : 'article', null, 'metric-card');
+      if (route) card.href = '#' + route;
+      else card.classList.add('metric-balance');
+      const top = el('span', null, 'metric-top');
       const mark = el('span', null, 'metric-icon');
       mark.append(makeIcon(icon));
-      card.append(mark, el('small', label), el('strong', value));
+      top.append(mark);
+      if (route) top.append(makeIcon('arrow'));
+      card.append(top, el('small', label), el('strong', value));
       return card;
     }));
   }
   const tabs = $('#list-tabs');
-  if (overview) tabs.replaceChildren(el('strong', 'Recent leads'));
+  if (overview) {
+    const all = el('a', 'View all leads', 'records-link');
+    all.href = '#leads';
+    all.append(makeIcon('arrow'));
+    tabs.replaceChildren(el('h2', 'Recent leads'), all);
+  }
   else {
     const items = [['all','All'], ...Object.entries(stages[current])];
     tabs.replaceChildren(...items.map(([status,label]) => {
@@ -338,7 +385,9 @@ $('#record-form').onsubmit = async (event) => {
   } catch (error) { $('#record-error').textContent = error.message; }
   finally { button.disabled = false; }
 };
-$('#close-record').onclick = () => $('#record-dialog').close();
+for (const button of [$('#close-record'), $('#cancel-record')]) {
+  button.onclick = () => $('#record-dialog').close();
+}
 
 function bindForm(id, endpoint, method, status, callback) {
   $(id).onsubmit = async (event) => {
