@@ -1,4 +1,4 @@
-import { convertLead, getOffer, getWorkspace, saveRecord, updateOffer } from './workspace-api.mjs';
+import { addFundDeposit, convertLead, getOffer, getWorkspace, saveRecord, updateOffer } from './workspace-api.mjs';
 
 const orderStatuses = ['new', 'contacted', 'in_progress', 'completed', 'closed'];
 const meetingStatuses = ['scheduled', 'done', 'cancelled'];
@@ -130,6 +130,10 @@ export async function handleApi(request, { db, password, address, secure }) {
         orders: (await db.prepare('SELECT * FROM orders ORDER BY created DESC').all()).results,
         meetings: (await db.prepare('SELECT * FROM meetings ORDER BY starts').all()).results,
       });
+    }
+    if (method === 'POST' && pathname === '/api/fund-deposits') {
+      await addFundDeposit(db, await readBody(request));
+      return send(201, { ok: true });
     }
     if (method === 'PATCH' && pathname === '/api/offer') {
       await updateOffer(db, await readBody(request));

@@ -43,9 +43,9 @@ const stages = {
   earnings: { pending: 'Pending', settled: 'Received', void: 'Cancelled' },
   costs: { pending: 'Pending', settled: 'Paid', void: 'Cancelled' },
 };
-const titles = { bookings:'booking', projects:'project', earnings:'income entry', costs:'cost entry' };
+const titles = { fund:'fund deposit', bookings:'booking', projects:'project', earnings:'income entry', costs:'cost entry' };
 const lists = { leads:'orders', bookings:'meetings', projects:'projects', earnings:'ledger', costs:'ledger' };
-const routes = { bookings:'meetings', projects:'projects', earnings:'ledger', costs:'ledger' };
+const routes = { fund:'fund-deposits', bookings:'meetings', projects:'projects', earnings:'ledger', costs:'ledger' };
 const money = new Intl.NumberFormat('en-GB', { style:'currency', currency:'BDT', currencyDisplay:'code', maximumFractionDigits:2 });
 const digits = new Intl.NumberFormat('en-GB');
 const time = new Intl.DateTimeFormat('en-GB', { dateStyle:'medium', timeStyle:'short', timeZone:'Asia/Dhaka' });
@@ -155,7 +155,15 @@ function cells(view, row) {
       stageSelect(view, row), time.format(new Date(row.created)), detail(row.message || '—', row.reference), button];
   }
   if (view === 'bookings') return [row.title, stageSelect(view, row), time.format(new Date(row.starts)), edit()];
-  if (view === 'projects') return [detail(row.title, row.lead_reference), row.client, badge(view, row.status), row.due, row.notes, edit()];
+  if (view === 'projects') {
+    const actions = el('div', null, 'record-actions');
+    actions.append(edit(), action('Record payment', () => openEditor('earnings', null, {
+      title: 'Payment for ' + row.title,
+      project_id: row.id,
+      status: 'settled',
+    }), 'earnings'));
+    return [detail(row.title, row.lead_reference), row.client, badge(view, row.status), row.due, row.notes, actions];
+  }
   return [row.title, money.format(row.amount / 100), badge(view, row.status), row.booked_on, projectName(row.project_id), row.notes, edit()];
 }
 
@@ -197,7 +205,7 @@ function renderTable() {
         render();
         $('#record-search').focus();
       }));
-    } else if (titles[view]) {
+    } else if (current !== 'fund' && titles[view]) {
       empty.append(action('New ' + titles[view], () => openEditor(view), 'plus'));
     }
     list.replaceChildren(empty);
@@ -206,7 +214,8 @@ function renderTable() {
   const table = el('table');
   table.setAttribute('role', 'table');
   const header = table.createTHead().insertRow();
-  headers[view].forEach((label) => {
+  const labels = current === 'fund' ? headers[view].slice(0, -1) : headers[view];
+  labels.forEach((label) => {
     const th = el('th', label);
     th.scope = 'col';
     header.append(th);
@@ -215,12 +224,12 @@ function renderTable() {
   for (const row of visible) {
     const line = body.insertRow();
     line.setAttribute('role', 'row');
-    cells(view, row).forEach((value, index) => {
+    cells(view, row).slice(0, labels.length).forEach((value, index) => {
       const cell = line.insertCell();
       cell.setAttribute('role', 'cell');
-      cell.classList.toggle('is-action', index === headers[view].length - 1);
+      cell.classList.toggle('is-action', labels[index] === 'Actions');
       cell.classList.toggle('is-empty', value === '' || value === null || value === '—');
-      const label = el('span', headers[view][index], 'workspace-cell-label');
+      const label = el('span', labels[index], 'workspace-cell-label');
       label.setAttribute('aria-hidden', 'true');
       const content = el('div', null, 'workspace-cell-value');
       content.append(value || '—');
@@ -239,8 +248,9 @@ function metrics() {
   const earnings = ledgerTotal('earnings', isSettled);
   const costs = ledgerTotal('costs', isSettled);
   if (current === 'fund') {
+    const deposits = data.deposits.reduce((sum, row) => sum + row.amount, 0);
     return [
-      ['Available Fund', 'balance', '', money.format((earnings - costs) / 100), 'Income received minus paid costs'],
+      ['Available Fund', 'balance', '', money.format((earnings + deposits - costs) / 100), 'Received income + deposits − paid costs'],
       ['Total Projects', 'folder', 'projects', digits.format(data.projects.length)],
       ['Total Costs', 'costs', 'costs', money.format(ledgerTotal('costs', (status) => status !== 'void') / 100), 'Paid and pending costs'],
       ['Income Received', 'earnings', 'earnings', money.format(earnings / 100)],
@@ -256,6 +266,20 @@ function metrics() {
   ];
 }
 
+function renderDeposits() {
+  const list = $('#fund-deposits');
+  if (!data.deposits.length) {
+    list.replaceChildren(el('li', 'No manual deposits yet.', 'fund-deposit-empty'));
+    return;
+  }
+  list.replaceChildren(...data.deposits.map((deposit) => {
+    const item = el('li');
+    item.append(detail(deposit.title, [deposit.booked_on, deposit.notes].filter(Boolean).join(' · ')),
+      el('strong', money.format(deposit.amount / 100)));
+    return item;
+  }));
+}
+
 function render() {
   const offer = current === 'offer';
   const overview = current === 'overview';
@@ -264,9 +288,9 @@ function render() {
   $('#view-title').textContent = views[current];
   $('#view-icon').replaceChildren(makeIcon(viewIcons[current]));
   const add = $('#new-record');
-  const addView = overview ? 'bookings' : tableView();
+  const addView = overview ? 'bookings' : current;
   add.hidden = !titles[addView];
-  add.querySelector('span').textContent = titles[addView] ? 'New ' + titles[addView] : '';
+  add.querySelector('span').textContent = fund ? 'Add fund' : titles[addView] ? 'New ' + titles[addView] : '';
   add.onclick = () => openEditor(addView);
   for (const item of document.querySelectorAll('[data-view]')) {
     if (item.dataset.view === current) item.setAttribute('aria-current', 'page');
@@ -278,6 +302,8 @@ function render() {
   $('#metrics').hidden = !overview && !fund;
   $('#metrics').classList.toggle('fund-metrics', fund);
   $('#fund-costs-heading').hidden = !fund;
+  $('#fund-history').hidden = !fund;
+  if (fund) renderDeposits();
   if (offer) {
     for (const [key, value] of Object.entries(data.offer)) $('#offer-editor').elements.namedItem(key).value = value;
     return;
@@ -352,16 +378,18 @@ const fieldsByView = {
 };
 const ledgerFields = [['title','Description','text',120,true],['amount','Amount (BDT)','number',0,true],['booked_on','Date','date',0,true],['project_id','Project','project']];
 
-function openEditor(view, row) {
-  editing = { view, id:row?.id };
-  $('#record-title').textContent = (row ? 'Edit ' : 'New ') + titles[view];
+function openEditor(view, row, defaults = {}) {
+  $('#dashboard-status').textContent = '';
+  editing = { view, id:row?.id, requestKey:view === 'fund' ? crypto.randomUUID() : undefined };
+  $('#record-title').textContent = view === 'fund' ? 'Add fund' : (row ? 'Edit ' : 'New ') + titles[view];
   $('#record-error').textContent = '';
-  const fields = [...(fieldsByView[view] || ledgerFields), ['status','Status','status']];
+  const fields = [...(fieldsByView[view] || (view === 'fund' ? ledgerFields.slice(0,3) : ledgerFields))];
+  if (view !== 'fund') fields.push(['status','Status','status']);
   if (view !== 'bookings') fields.push(['notes','Notes','textarea',1000]);
   $('#record-fields').replaceChildren(...fields.map(([name,label,type,max,required]) => {
     const wrapper = el('label',label);
     let input;
-    let value = row?.[name] ?? '';
+    let value = row?.[name] ?? defaults[name] ?? '';
     if (type === 'status' || type === 'project') {
       input = el('select');
       const options = type === 'status' ? Object.entries(stages[view]) :
@@ -392,10 +420,11 @@ function openEditor(view, row) {
 
 $('#record-form').onsubmit = async (event) => {
   event.preventDefault();
-  const { view, id } = editing;
+  const { view, id, requestKey } = editing;
   const body = Object.fromEntries(new FormData(event.currentTarget));
   const route = routes[view];
   if (route === 'ledger') body.kind = view;
+  if (requestKey) body.request_key = requestKey;
   const button = event.currentTarget.querySelector('button:not([type=button])');
   button.disabled = true;
   try {

@@ -183,3 +183,53 @@ a.metric-card:hover { border-color: #9bb9a0; background: #fbfefb; }
 .workspace-menu-links > .workspace-menu-group { margin-top: 7px; padding: 2px 5px; min-height: 0; background: none; font-size: 11px; font-weight: 700; color: var(--dash-muted); }
 @media(max-width:920px){ .fund-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media(max-width:620px){ .fund-costs-heading { padding: 0 0 8px; } }
+
+.dashboard {
+  --dash-accent: #247237;
+  --dash-accent-hover: #1b592b;
+  --dash-soft: var(--pale);
+  --dash-radius: 13px;
+}
+.dashboard .btn { border-radius: 999px; }
+.dashboard .btn.dark { color: white; background: var(--ink); border-color: var(--ink); }
+.dashboard .btn.dark:hover:not(:disabled) { background: #28492e; border-color: #28492e; }
+.dashboard #new-record { box-shadow: 0 5px 13px #1a3a2326; }
+.dashboard #new-record:hover:not(:disabled) { background: #18713c; border-color: #18713c; }
+.workspace-group button[aria-current=page],.workspace-app-nav button[aria-current=page],.workspace-app-nav .is-current {
+  background: var(--pale);
+  color: #275b23;
+}
+.workspace-brand > span { background: var(--pale); color: #27682d; }
+.workspace-sidebar .workspace-brand > span { background: #247237; }
+.workspace-metrics,.fund-metrics {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(144px,1fr);
+  align-items: stretch;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: inline proximity;
+  margin-bottom: 18px;
+  padding: 2px 2px 8px;
+}
+.metric-card { scroll-snap-align: start; padding: 9px 11px; }
+.metric-card strong { font-size: clamp(16px,2vw,20px); }
+.metric-icon { width: 25px; height: 25px; }
+.metric-icon .workspace-icon { width: 14px; height: 14px; }
+.metric-top { margin-bottom: 4px; }
+.metric-card small { font-size: 11px; }
+.metric-card .metric-note { font-size: 10px; line-height: 1.3; }
+.metric-balance { background: #edf6e7; }
+.record-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.fund-history { margin-top: 15px; }
+.fund-deposits { margin: 0; padding: 9px 15px 12px; list-style: none; }
+.fund-deposits li { display: flex; justify-content: space-between; align-items: start; gap: 10px; padding: 8px 0; font-size: 13px; overflow-wrap: anywhere; }
+.fund-deposits li + li { border-top: 1px solid var(--dash-line); }
+.fund-deposits strong { flex: none; font-variant-numeric: tabular-nums; }
+.fund-deposit-empty { color: var(--dash-muted); }
+@media(max-width:620px){
+  .workspace-metrics,.fund-metrics { grid-auto-columns: minmax(135px,43%); }
+  .fund-history { background: var(--dash-panel); border: 1px solid var(--dash-line); }
+  .fund-history .fund-costs-heading { padding: 13px 15px 0; }
+}

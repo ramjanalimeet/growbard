@@ -25,12 +25,30 @@ function invalid(message) {
 }
 
 export async function getWorkspace(db) {
-  const [projects, ledger, offer] = await Promise.all([
+  const [projects, ledger, deposits, offer] = await Promise.all([
     db.prepare('SELECT * FROM projects ORDER BY id DESC').all(),
     db.prepare('SELECT * FROM ledger ORDER BY booked_on DESC, id DESC').all(),
+    db.prepare('SELECT id, title, amount, booked_on, notes FROM fund_deposits ORDER BY booked_on DESC, id DESC').all(),
     getOffer(db),
   ]);
-  return { projects: projects.results, ledger: ledger.results, offer: offer || defaultOffer };
+  return { projects: projects.results, ledger: ledger.results, deposits: deposits.results, offer: offer || defaultOffer };
+}
+
+function positiveAmount(value) {
+  return /^\d{1,9}(\.\d{1,2})?$/.test(value) && Number(value) > 0;
+}
+
+export async function addFundDeposit(db, body) {
+  const key = text(body.request_key, 36);
+  const title = text(body.title, 120);
+  const amount = text(body.amount, 16);
+  const date = text(body.booked_on, 10);
+  if (!/^[a-f0-9-]{36}$/.test(key) || !title || !positiveAmount(amount) || !dateOnly(date)) {
+    invalid('Enter a deposit description, positive amount, and valid date.');
+  }
+  await db.prepare(`INSERT INTO fund_deposits (request_key, title, amount, booked_on, notes)
+    VALUES (?, ?, ?, ?, ?) ON CONFLICT(request_key) DO NOTHING`)
+    .bind(key, title, Math.round(Number(amount) * 100), date, text(body.notes, 1000)).run();
 }
 
 export async function updateOffer(db, body) {
@@ -75,7 +93,7 @@ export async function saveRecord(db, table, id, body) {
     const bookedOn = text(body.booked_on, 10);
     const projectId = body.project_id ? Number(body.project_id) : null;
     if (!['earnings', 'costs'].includes(kind) || !title || !dateOnly(bookedOn) ||
-        !/^\d{1,9}(\.\d{1,2})?$/.test(amountInput) || Number(amountInput) <= 0) {
+        !positiveAmount(amountInput)) {
       invalid('Enter a description, positive amount, and valid date.');
     }
     if (projectId !== null && (!Number.isSafeInteger(projectId) || projectId <= 0 ||
