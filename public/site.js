@@ -23,7 +23,7 @@ form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const button = form.querySelector('button');
   button.disabled = true;
-  result.textContent = 'অনুরোধ পাঠানো হচ্ছে…';
+  result.textContent = 'আপনার অনুরোধ পাঠানো হচ্ছে…';
   try {
     const response = await fetch('/api/orders', {
       method: 'POST',
@@ -33,7 +33,7 @@ form.addEventListener('submit', async (event) => {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error);
     form.reset();
-    result.textContent = 'অর্ডার গ্রহণ করা হয়েছে। রেফারেন্স ' + data.reference + '।';
+    result.textContent = 'আপনার অনুরোধ পেয়েছি। যোগাযোগের সময় এই রেফারেন্সটি ব্যবহার করতে পারেন: ' + data.reference + '।';
   } catch (error) {
     result.textContent = error.message === 'Failed to fetch' ? 'সংযোগে সমস্যা হয়েছে। আবার চেষ্টা করুন।' : error.message;
   } finally {
