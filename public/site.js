@@ -40,3 +40,20 @@ form.addEventListener('submit', async (event) => {
     button.disabled = false;
   }
 });
+
+const stickyOffer = document.querySelector('.sticky-offer');
+const heroActions = document.querySelector('.hero-actions');
+let heroPassed = false;
+let formVisible = true;
+
+if ('IntersectionObserver' in window) {
+  const visibility = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.target === heroActions) heroPassed = entry.boundingClientRect.bottom <= 0;
+      else formVisible = entry.isIntersecting;
+    }
+    stickyOffer.hidden = !heroPassed || formVisible;
+  });
+  visibility.observe(heroActions);
+  visibility.observe(form);
+}

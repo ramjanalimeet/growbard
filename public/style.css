@@ -88,9 +88,8 @@ details p{margin-top:8px;font-size:14px}
 .closing{text-align:center;padding:37px 20px}
 .closing em{color:#a7df69}
 .footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:32px 0;color:var(--muted);font-size:13px}
-.chat{position:fixed;right:23px;bottom:23px;width:54px;height:54px;display:grid;place-items:center;border-radius:50%;color:white;background:#21bf60;box-shadow:0 8px 24px #1aa75052;font-size:26px}
 @media(max-width:950px){.hero-grid{gap:22px}.nav-copy{display:none}}
-@media(max-width:760px){.hero-grid,.features,.order-grid{grid-template-columns:1fr}.hero{padding:32px 0 22px}.hero-copy{text-align:center}.hero-copy>p{margin-inline:auto}.hero-actions,.proof{justify-content:center}.hero-checks{text-align:left;width:max-content;max-width:100%;margin-inline:auto;grid-template-columns:auto auto}.section{padding-block:38px}.section-head{margin-bottom:24px}.steps{grid-template-columns:repeat(2,1fr)}.steps:before{display:none}.bonus{grid-template-columns:1fr 1fr}.chat{width:42px;height:42px;bottom:14px;right:14px}}
+@media(max-width:760px){.hero-grid,.features,.order-grid{grid-template-columns:1fr}.hero{padding:32px 0 22px}.hero-copy{text-align:center}.hero-copy>p{margin-inline:auto}.hero-actions,.proof{justify-content:center}.hero-checks{text-align:left;width:max-content;max-width:100%;margin-inline:auto;grid-template-columns:auto auto}.section{padding-block:38px}.section-head{margin-bottom:24px}.steps{grid-template-columns:repeat(2,1fr)}.steps:before{display:none}.bonus{grid-template-columns:1fr 1fr}}
 @media(max-width:420px){.wrap{width:calc(100% - 28px)}.nav .wa span:not(.wa-icon){display:none}.hero-actions{flex-direction:column}.hero-actions>.btn{width:100%}.form-grid{grid-template-columns:1fr}.card{padding:18px}}
 
 .brand img{display:block;width:200px;height:auto}
@@ -98,9 +97,6 @@ details p{margin-top:8px;font-size:14px}
 .wa-icon{display:block;width:1.15em;height:1.15em;flex:none;background:currentColor;mask:url(/assets/whatsapp.svg) center / contain no-repeat}
 .whatsapp-card .wa-icon{color:#138344}
 .closing-actions{justify-content:center;flex-wrap:wrap}
-.chat{transition:transform .18s ease,background .18s ease}
-.chat .wa-icon{width:25px;height:25px}
-.chat:hover{background:#159b49;transform:translateY(-3px)}
 @media(max-width:530px){.nav .brand img{width:clamp(108px,36vw,170px)}.footer .brand img{width:112px}}
 @media(max-width:380px){.hero-grid{grid-template-columns:minmax(0,1fr)}.hero-checks{width:100%;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}.hero h1{font-size:32px}.proof{gap:12px}}
 
@@ -152,3 +148,17 @@ details p{margin-top:8px;font-size:14px}
 .bonus>span{display:flex;align-items:center;gap:8px}
 .form-note{display:flex;align-items:center;justify-content:center;gap:7px}
 .form-note .offer-icon{width:15px;height:15px;color:var(--leaf)}
+
+.sticky-offer[hidden]{display:none}
+.sticky-offer{position:fixed;z-index:10;inset:auto 0 0;background:#fff;border-top:1px solid var(--line);box-shadow:0 -7px 25px #1e331418;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.sticky-offer-inner{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.sticky-offer-copy{line-height:1.45;color:var(--ink)}
+.sticky-offer-copy small{font-size:12px}
+.sticky-offer-actions{display:flex;gap:8px}
+.sticky-offer-actions .btn{min-height:44px;white-space:nowrap}
+body:has(.sticky-offer:not([hidden])) .footer{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+@media(max-width:620px){
+  .sticky-offer-copy{display:none}
+  .sticky-offer-actions{width:100%;display:grid;grid-template-columns:1fr 1.15fr}
+  .sticky-offer-actions .btn{padding-inline:8px}
+}
