@@ -16,19 +16,19 @@ const icons = {
   logout: 'M12 4H5v16h7m-3-8h11m-4-4 4 4-4 4',
 };
 const stages = {
-  leads: { new: 'নতুন', contacted: 'যোগাযোগ হয়েছে', in_progress: 'কাজ চলছে', completed: 'সম্পন্ন', closed: 'বন্ধ' },
-  bookings: { scheduled: 'নির্ধারিত', done: 'সম্পন্ন', cancelled: 'বাতিল' },
-  projects: { planned: 'পরিকল্পনায়', active: 'চলছে', review: 'রিভিউ', completed: 'সম্পন্ন', archived: 'আর্কাইভ' },
-  earnings: { pending: 'বাকি', settled: 'পেয়েছি', void: 'বাতিল' },
-  costs: { pending: 'বাকি', settled: 'পরিশোধিত', void: 'বাতিল' },
-  employees: { active: 'সক্রিয়', inactive: 'নিষ্ক্রিয়' },
+  leads: { new: 'New', contacted: 'Contacted', in_progress: 'In progress', completed: 'Completed', closed: 'Closed' },
+  bookings: { scheduled: 'Scheduled', done: 'Completed', cancelled: 'Cancelled' },
+  projects: { planned: 'Planned', active: 'Active', review: 'In review', completed: 'Completed', archived: 'Archived' },
+  earnings: { pending: 'Pending', settled: 'Received', void: 'Cancelled' },
+  costs: { pending: 'Pending', settled: 'Paid', void: 'Cancelled' },
+  employees: { active: 'Active', inactive: 'Inactive' },
 };
-const titles = { bookings:'বুকিং', projects:'প্রজেক্ট', earnings:'আয়', costs:'খরচ', employees:'কর্মী' };
+const titles = { bookings:'booking', projects:'project', earnings:'income entry', costs:'cost entry', employees:'employee' };
 const lists = { leads:'orders', bookings:'meetings', projects:'projects', earnings:'ledger', costs:'ledger', employees:'employees' };
 const routes = { bookings:'meetings', projects:'projects', earnings:'ledger', costs:'ledger', employees:'employees' };
-const money = new Intl.NumberFormat('bn-BD', { style:'currency', currency:'BDT', maximumFractionDigits:2 });
-const digits = new Intl.NumberFormat('bn-BD');
-const time = new Intl.DateTimeFormat('bn-BD', { dateStyle:'medium', timeStyle:'short', timeZone:'Asia/Dhaka' });
+const money = new Intl.NumberFormat('en-GB', { style:'currency', currency:'BDT', currencyDisplay:'code', maximumFractionDigits:2 });
+const digits = new Intl.NumberFormat('en-GB');
+const time = new Intl.DateTimeFormat('en-GB', { dateStyle:'medium', timeStyle:'short', timeZone:'Asia/Dhaka' });
 let data;
 let current = 'overview';
 let filter = 'all';
@@ -83,7 +83,7 @@ function badge(view, status) {
 
 function stageSelect(view, row) {
   const select = el('select', null, 'workspace-stage');
-  select.setAttribute('aria-label', 'স্ট্যাটাস');
+  select.setAttribute('aria-label', 'Status');
   select.dataset.tone = tone(row.status);
   for (const [status, label] of Object.entries(stages[view])) {
     select.add(new Option(label, status, false, status === row.status));
@@ -123,7 +123,7 @@ function cells(view, row) {
     contact.append(el('small'));
     contact.lastElementChild.append(phone);
     const project = data.projects.find((item) => item.lead_reference === row.reference);
-    const button = action(project ? 'প্রজেক্ট দেখুন' : 'প্রজেক্ট বানান', async () => {
+    const button = action(project ? 'View project' : 'Create project', async () => {
       if (!project) await api('orders/' + row.reference + '/project', 'POST');
       location.hash = 'projects';
       await refresh();
@@ -138,12 +138,12 @@ function cells(view, row) {
 }
 
 const headers = {
-  leads:['গ্রাহক','ব্যবসা','স্ট্যাটাস','জমা হয়েছে','বার্তা / রেফারেন্স','Actions'],
-  bookings:['বিষয়','স্ট্যাটাস','তারিখ ও সময়','Actions'],
-  projects:['প্রজেক্ট','গ্রাহক','স্ট্যাটাস','সময়সীমা','নোট','Actions'],
-  employees:['নাম','দায়িত্ব','ফোন','স্ট্যাটাস','নোট','Actions'],
-  earnings:['বিবরণ','পরিমাণ','স্ট্যাটাস','তারিখ','প্রজেক্ট','নোট','Actions'],
-  costs:['বিবরণ','পরিমাণ','স্ট্যাটাস','তারিখ','প্রজেক্ট','নোট','Actions'],
+  leads:['Client','Business','Status','Received','Message / Reference','Actions'],
+  bookings:['Subject','Status','Date and time','Actions'],
+  projects:['Project','Client','Status','Due date','Notes','Actions'],
+  employees:['Name','Role','Phone','Status','Notes','Actions'],
+  earnings:['Description','Amount','Status','Date','Project','Notes','Actions'],
+  costs:['Description','Amount','Status','Date','Project','Notes','Actions'],
 };
 
 function renderTable() {
@@ -153,13 +153,14 @@ function renderTable() {
     [...Object.values(row), view === 'earnings' || view === 'costs' ? projectName(row.project_id) : '']
       .some((value) => String(value ?? '').toLowerCase().includes(needle)));
   const visible = current === 'overview' ? rows.slice(0, 5) : rows;
-  $('#record-count').textContent = digits.format(visible.length) + 'টি রেকর্ড';
+  $('#record-count').textContent = digits.format(visible.length) + (visible.length === 1 ? ' record' : ' records');
   const list = $('#list');
   if (!visible.length) {
-    list.replaceChildren(el('p', 'কোনো রেকর্ড পাওয়া যায়নি।', 'workspace-empty'));
+    list.replaceChildren(el('p', 'No records found.', 'workspace-empty'));
     return;
   }
   const table = el('table');
+  table.setAttribute('role', 'table');
   const header = table.createTHead().insertRow();
   headers[view].forEach((label) => {
     const th = el('th', label);
@@ -169,7 +170,16 @@ function renderTable() {
   const body = table.createTBody();
   for (const row of visible) {
     const line = body.insertRow();
-    cells(view, row).forEach((cell) => line.insertCell().append(cell || '—'));
+    line.setAttribute('role', 'row');
+    cells(view, row).forEach((value, index) => {
+      const cell = line.insertCell();
+      cell.setAttribute('role', 'cell');
+      const label = el('span', headers[view][index], 'workspace-cell-label');
+      label.setAttribute('aria-hidden', 'true');
+      const content = el('div', null, 'workspace-cell-value');
+      content.append(value || '—');
+      cell.append(label, content);
+    });
   }
   list.replaceChildren(table);
 }
@@ -179,12 +189,12 @@ function metrics() {
   const earnings = total('earnings');
   const costs = total('costs');
   return [
-    ['নতুন লিড', digits.format(data.orders.filter((row) => row.status === 'new').length)],
-    ['আসন্ন বুকিং', digits.format(data.meetings.filter((row) => row.status === 'scheduled' && row.starts >= new Date().toISOString()).length)],
-    ['চলমান প্রজেক্ট', digits.format(data.projects.filter((row) => ['active','review'].includes(row.status)).length)],
-    ['প্রাপ্ত আয়', money.format(earnings / 100)],
-    ['পরিশোধিত খরচ', money.format(costs / 100)],
-    ['নিট হিসাব', money.format((earnings - costs) / 100)],
+    ['New leads', digits.format(data.orders.filter((row) => row.status === 'new').length)],
+    ['Upcoming bookings', digits.format(data.meetings.filter((row) => row.status === 'scheduled' && row.starts >= new Date().toISOString()).length)],
+    ['Active projects', digits.format(data.projects.filter((row) => ['active','review'].includes(row.status)).length)],
+    ['Income received', money.format(earnings / 100)],
+    ['Costs paid', money.format(costs / 100)],
+    ['Net balance', money.format((earnings - costs) / 100)],
   ];
 }
 
@@ -195,7 +205,7 @@ function render() {
   $('#view-title').textContent = views[current];
   const add = $('#new-record');
   add.hidden = !titles[current];
-  add.textContent = titles[current] ? '+ নতুন ' + titles[current] : '';
+  add.textContent = titles[current] ? '+ New ' + titles[current] : '';
   add.onclick = () => openEditor(current);
   for (const item of document.querySelectorAll('[data-view]')) {
     if (item.dataset.view === current) item.setAttribute('aria-current', 'page');
@@ -216,9 +226,9 @@ function render() {
     }));
   }
   const tabs = $('#list-tabs');
-  if (overview) tabs.replaceChildren(el('strong', 'সাম্প্রতিক লিড'));
+  if (overview) tabs.replaceChildren(el('strong', 'Recent leads'));
   else {
-    const items = [['all','সব'], ...Object.entries(stages[current])];
+    const items = [['all','All'], ...Object.entries(stages[current])];
     tabs.replaceChildren(...items.map(([status,label]) => {
       const button = el('button', label);
       button.type = 'button';
@@ -260,18 +270,18 @@ async function refresh() {
 
 const datePart = (iso) => iso ? new Date(new Date(iso).valueOf() + 21_600_000).toISOString().slice(0,16) : '';
 const fieldsByView = {
-  bookings: [['title','বুকিংয়ের বিষয়','text',120,true],['starts','তারিখ ও সময় (ঢাকা)','datetime-local',0,true]],
-  projects: [['title','প্রজেক্টের নাম','text',120,true],['client','গ্রাহক','text',100],['due','সময়সীমা','date']],
-  employees: [['name','কর্মীর নাম','text',100,true],['role','দায়িত্ব','text',80],['phone','ফোন','tel',32]],
+  bookings: [['title','Booking subject','text',120,true],['starts','Date and time (Dhaka)','datetime-local',0,true]],
+  projects: [['title','Project name','text',120,true],['client','Client','text',100],['due','Due date','date']],
+  employees: [['name','Employee name','text',100,true],['role','Role','text',80],['phone','Phone','tel',32]],
 };
-const ledgerFields = [['title','বিবরণ','text',120,true],['amount','পরিমাণ (৳)','number',0,true],['booked_on','তারিখ','date',0,true],['project_id','প্রজেক্ট','project']];
+const ledgerFields = [['title','Description','text',120,true],['amount','Amount (BDT)','number',0,true],['booked_on','Date','date',0,true],['project_id','Project','project']];
 
 function openEditor(view, row) {
   editing = { view, id:row?.id };
-  $('#record-title').textContent = (row ? 'সম্পাদনা · ' : 'নতুন ') + titles[view];
+  $('#record-title').textContent = (row ? 'Edit ' : 'New ') + titles[view];
   $('#record-error').textContent = '';
-  const fields = [...(fieldsByView[view] || ledgerFields), ['status','স্ট্যাটাস','status']];
-  if (view !== 'bookings') fields.push(['notes','নোট','textarea',1000]);
+  const fields = [...(fieldsByView[view] || ledgerFields), ['status','Status','status']];
+  if (view !== 'bookings') fields.push(['notes','Notes','textarea',1000]);
   $('#record-fields').replaceChildren(...fields.map(([name,label,type,max,required]) => {
     const wrapper = el('label',label);
     let input;
@@ -279,7 +289,7 @@ function openEditor(view, row) {
     if (type === 'status' || type === 'project') {
       input = el('select');
       const options = type === 'status' ? Object.entries(stages[view]) :
-        [['','প্রজেক্ট বেছে নিন'], ...data.projects.map((project) => [project.id, project.title])];
+        [['','Select a project'], ...data.projects.map((project) => [project.id, project.title])];
       for (const [key,caption] of options) input.add(new Option(caption,key));
       value ||= options[0][0];
     } else {
@@ -316,7 +326,7 @@ $('#record-form').onsubmit = async (event) => {
     await api(route + (id ? '/' + id : ''), id ? 'PATCH' : 'POST', body);
     $('#record-dialog').close();
     await refresh();
-    $('#dashboard-status').textContent = 'সেভ হয়েছে।';
+    $('#dashboard-status').textContent = 'Changes saved.';
   } catch (error) { $('#record-error').textContent = error.message; }
   finally { button.disabled = false; }
 };
@@ -342,7 +352,7 @@ bindForm('#login-form','login','POST','#login-error',async (form) => {
 });
 bindForm('#offer-editor','offer','PATCH','#dashboard-status',async () => {
   await refresh();
-  $('#dashboard-status').textContent = 'অফার পেজের লেখা প্রকাশ হয়েছে।';
+  $('#dashboard-status').textContent = 'Offer page changes published.';
 });
 
 $('#record-search').oninput = renderTable;

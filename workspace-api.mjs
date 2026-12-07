@@ -39,7 +39,7 @@ export async function updateOffer(db, body) {
   const headline = text(body.headline, 110);
   const description = text(body.description, 340);
   const button = text(body.button, 36);
-  if (!headline || !description || !button) invalid('শিরোনাম, বর্ণনা ও বাটনের লেখা দিন।');
+  if (!headline || !description || !button) invalid('Enter a headline, description, and button label.');
   await db.prepare(`INSERT INTO offer_content (id, headline, description, button) VALUES (1, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET headline = excluded.headline, description = excluded.description, button = excluded.button`)
     .bind(headline, description, button).run();
@@ -58,7 +58,7 @@ export async function convertLead(db, reference) {
 export async function saveRecord(db, table, id, body) {
   const status = text(body.status, 24);
   const notes = text(body.notes, 1000);
-  if (!statuses[table].includes(status)) invalid('সঠিক স্ট্যাটাস বেছে নিন।');
+  if (!statuses[table].includes(status)) invalid('Select a valid status.');
 
   let statement;
   let values;
@@ -66,13 +66,13 @@ export async function saveRecord(db, table, id, body) {
     const title = text(body.title, 120);
     const client = text(body.client, 100);
     const due = text(body.due, 10);
-    if (!title || (due && !dateOnly(due))) invalid('প্রজেক্টের নাম ও সঠিক তারিখ দিন।');
+    if (!title || (due && !dateOnly(due))) invalid('Enter a project name and a valid due date.');
     statement = id ? 'UPDATE projects SET title=?, client=?, due=?, status=?, notes=? WHERE id=?'
       : 'INSERT INTO projects (title, client, due, status, notes) VALUES (?, ?, ?, ?, ?)';
     values = [title, client, due, status, notes];
   } else if (table === 'employees') {
     const name = text(body.name, 100);
-    if (!name) invalid('কর্মীর নাম দিন।');
+    if (!name) invalid('Enter an employee name.');
     statement = id ? 'UPDATE employees SET name=?, role=?, phone=?, status=?, notes=? WHERE id=?'
       : 'INSERT INTO employees (name, role, phone, status, notes) VALUES (?, ?, ?, ?, ?)';
     values = [name, text(body.role, 80), text(body.phone, 32), status, notes];
@@ -84,11 +84,11 @@ export async function saveRecord(db, table, id, body) {
     const projectId = body.project_id ? Number(body.project_id) : null;
     if (!['earnings', 'costs'].includes(kind) || !title || !dateOnly(bookedOn) ||
         !/^\d{1,9}(\.\d{1,2})?$/.test(amountInput) || Number(amountInput) <= 0) {
-      invalid('বিবরণ, সঠিক পরিমাণ ও তারিখ দিন।');
+      invalid('Enter a description, positive amount, and valid date.');
     }
     if (projectId !== null && (!Number.isSafeInteger(projectId) || projectId <= 0 ||
         !await db.prepare('SELECT 1 FROM projects WHERE id = ?').bind(projectId).first())) {
-      invalid('বিদ্যমান প্রজেক্ট বেছে নিন।');
+      invalid('Select an existing project.');
     }
     statement = id ? 'UPDATE ledger SET title=?, amount=?, booked_on=?, status=?, project_id=?, notes=? WHERE id=? AND kind=?'
       : 'INSERT INTO ledger (title, amount, booked_on, status, project_id, notes, kind) VALUES (?, ?, ?, ?, ?, ?, ?)';

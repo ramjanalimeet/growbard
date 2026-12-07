@@ -33,11 +33,12 @@ function send(status, payload, cookie) {
 function problem(message, status = 400) {
   return Object.assign(new Error(message), { status });
 }
-async function readBody(request) {
+async function readBody(request, bangla = false) {
+  const unreadable = bangla ? 'অনুরোধটি পড়া যায়নি।' : 'Could not read the request.';
   if (!/^application\/json(?:;|$)/i.test(request.headers.get('content-type') || '')) {
-    throw problem('JSON অনুরোধ প্রয়োজন।', 415);
+    throw problem(bangla ? 'JSON অনুরোধ প্রয়োজন।' : 'A JSON request is required.', 415);
   }
-  if (!request.body) throw problem('অনুরোধটি পড়া যায়নি।');
+  if (!request.body) throw problem(unreadable);
   const chunks = [];
   const reader = request.body.getReader();
   let size = 0;
@@ -48,7 +49,7 @@ async function readBody(request) {
       size += value.byteLength;
       if (size > 12_000) {
         await reader.cancel();
-        throw problem('অনুরোধটি অনেক বড়।', 413);
+        throw problem(bangla ? 'অনুরোধটি অনেক বড়।' : 'The request is too large.', 413);
       }
       chunks.push(value);
     }
@@ -60,7 +61,7 @@ async function readBody(request) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error();
     return value;
   } catch {
-    throw problem('অনুরোধটি পড়া যায়নি।');
+    throw problem(unreadable);
   }
 }
 function field(body, key, max) {
@@ -71,12 +72,13 @@ function sessionToken(request) {
 }
 
 export async function handleApi(request, { db, password, address, secure }) {
+  const { pathname } = new URL(request.url);
+  const { method } = request;
+  const publicOrder = method === 'POST' && pathname === '/api/orders';
   try {
-    const { pathname } = new URL(request.url);
-    const { method } = request;
     if (method === 'GET' && pathname === '/api/offer') return send(200, await getOffer(db));
-    if (method === 'POST' && pathname === '/api/orders') {
-      const body = await readBody(request);
+    if (publicOrder) {
+      const body = await readBody(request, true);
       const name = field(body, 'name', 100);
       const phone = field(body, 'phone', 24).replace(/[০-৯]/g, (digit) => String(digit.charCodeAt(0) - 2534)).replace(/[\s()-]/g, '');
       if (!name || !/^(?:\+?880|0)1[3-9]\d{8}$/.test(phone)) {
@@ -88,13 +90,13 @@ export async function handleApi(request, { db, password, address, secure }) {
           field(body, 'category', 80), field(body, 'message', 1000), new Date().toISOString()).run();
       return send(201, { reference });
     }
-    if (!password) throw problem('ড্যাশবোর্ডের পাসওয়ার্ড সেট করা হয়নি।', 503);
+    if (!password) throw problem('The dashboard password has not been configured.', 503);
     const cookieAttributes = '; Path=/; HttpOnly; SameSite=Strict' + (secure ? '; Secure' : '');
     const now = Date.now();
     if (method === 'POST' && pathname === '/api/login') {
       const supplied = (await readBody(request)).password;
       if (typeof supplied !== 'string' || supplied.length > 512) {
-        throw problem('পাসওয়ার্ড সঠিক নয়।', 401);
+        throw problem('Incorrect password.', 401);
       }
       const key = hex(await digest(address));
       await db.prepare('DELETE FROM login_attempts WHERE expires <= ?').bind(now).run();
@@ -103,8 +105,8 @@ export async function handleApi(request, { db, password, address, secure }) {
         ON CONFLICT(address) DO UPDATE SET count = count + 1
         RETURNING count
       `).bind(key, now + 600_000).first();
-      if (attempt.count > 8) throw problem('কিছুক্ষণ পরে আবার চেষ্টা করুন।', 429);
-      if (!(await passwordsMatch(supplied, password))) throw problem('পাসওয়ার্ড সঠিক নয়।', 401);
+      if (attempt.count > 8) throw problem('Too many attempts. Please try again later.', 429);
+      if (!(await passwordsMatch(supplied, password))) throw problem('Incorrect password.', 401);
       const token = randomHex(32);
       const tokenKey = hex(await digest(token + password));
       await db.prepare('DELETE FROM dashboard_sessions WHERE expires <= ?').bind(now).run();
@@ -113,11 +115,11 @@ export async function handleApi(request, { db, password, address, secure }) {
       return send(200, { ok: true }, 'growbard_session=' + token + cookieAttributes + '; Max-Age=28800');
     }
     const token = sessionToken(request);
-    if (!token) throw problem('ড্যাশবোর্ডে লগইন করুন।', 401);
+    if (!token) throw problem('Please sign in to the dashboard.', 401);
     const tokenKey = hex(await digest(token + password));
     const session = await db.prepare('SELECT 1 FROM dashboard_sessions WHERE token = ? AND expires > ?')
       .bind(tokenKey, now).first();
-    if (!session) throw problem('ড্যাশবোর্ডে লগইন করুন।', 401);
+    if (!session) throw problem('Please sign in to the dashboard.', 401);
     if (method === 'POST' && pathname === '/api/logout') {
       await db.prepare('DELETE FROM dashboard_sessions WHERE token = ?').bind(tokenKey).run();
       return send(200, { ok: true }, 'growbard_session=' + cookieAttributes + '; Max-Age=0');
@@ -135,23 +137,23 @@ export async function handleApi(request, { db, password, address, secure }) {
     }
     const leadProject = /^\/api\/orders\/([A-F0-9]{12})\/project$/.exec(pathname);
     if (method === 'POST' && leadProject) {
-      if (!await convertLead(db, leadProject[1])) throw problem('লিড পাওয়া যায়নি।', 404);
+      if (!await convertLead(db, leadProject[1])) throw problem('Lead not found.', 404);
       return send(200, { ok: true });
     }
     const record = /^\/api\/(projects|employees|ledger)(?:\/(\d{1,12}))?$/.exec(pathname);
     if (record && ((method === 'POST' && !record[2]) || (method === 'PATCH' && record[2]))) {
       if (!await saveRecord(db, record[1], record[2] ? Number(record[2]) : null, await readBody(request))) {
-        throw problem('রেকর্ড পাওয়া যায়নি।', 404);
+        throw problem('Record not found.', 404);
       }
       return send(record[2] ? 200 : 201, { ok: true });
     }
     const order = /^\/api\/orders\/([A-F0-9]{12})$/.exec(pathname);
     if (method === 'PATCH' && order) {
       const { status } = await readBody(request);
-      if (!orderStatuses.includes(status)) throw problem('সঠিক স্ট্যাটাস বেছে নিন।');
+      if (!orderStatuses.includes(status)) throw problem('Select a valid status.');
       const updated = await db.prepare('UPDATE orders SET status = ? WHERE reference = ?').bind(status, order[1]).run();
       if (!updated.meta.changes) {
-        throw problem('অর্ডারটি পাওয়া যায়নি।', 404);
+        throw problem('Order not found.', 404);
       }
       return send(200, { ok: true });
     }
@@ -159,10 +161,10 @@ export async function handleApi(request, { db, password, address, secure }) {
     if (meeting && ((method === 'POST' && !meeting[1]) || (method === 'PATCH' && meeting[1]))) {
       const body = await readBody(request);
       const status = body.status || 'scheduled';
-      if (!meetingStatuses.includes(status)) throw problem('সঠিক স্ট্যাটাস বেছে নিন।');
+      if (!meetingStatuses.includes(status)) throw problem('Select a valid status.');
       if (method === 'PATCH' && !Object.hasOwn(body, 'title') && !Object.hasOwn(body, 'starts')) {
         const updated = await db.prepare('UPDATE meetings SET status = ? WHERE id = ?').bind(status, Number(meeting[1])).run();
-        if (!updated.meta.changes) throw problem('বুকিংটি পাওয়া যায়নি।', 404);
+        if (!updated.meta.changes) throw problem('Booking not found.', 404);
         return send(200, { ok: true });
       }
       const title = field(body, 'title', 120);
@@ -170,22 +172,22 @@ export async function handleApi(request, { db, password, address, secure }) {
       const date = new Date(starts + '+06:00');
       if (!title || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(starts) || !Number.isFinite(date.valueOf()) ||
           new Date(date.valueOf() + 21_600_000).toISOString().slice(0, 16) !== starts) {
-        throw problem('বুকিংয়ের নাম ও সঠিক সময় দিন।');
+        throw problem('Enter a booking name and a valid date and time.');
       }
       const values = [title, date.toISOString(), status];
       if (meeting[1]) {
         const updated = await db.prepare('UPDATE meetings SET title=?, starts=?, status=? WHERE id=?')
           .bind(...values, Number(meeting[1])).run();
-        if (!updated.meta.changes) throw problem('বুকিংটি পাওয়া যায়নি।', 404);
+        if (!updated.meta.changes) throw problem('Booking not found.', 404);
       } else {
         await db.prepare('INSERT INTO meetings (title, starts, status) VALUES (?, ?, ?)').bind(...values).run();
       }
       return send(meeting[1] ? 200 : 201, { ok: true });
     }
-    throw problem('পৃষ্ঠাটি পাওয়া যায়নি।', 404);
+    throw problem('Page not found.', 404);
   } catch (error) {
     if (!error.status) console.error(error);
-    return send(error.status || 500, { error: error.status ? error.message : 'সার্ভারে সমস্যা হয়েছে।' });
+    return send(error.status || 500, { error: error.status ? error.message : (publicOrder ? 'সার্ভারে সমস্যা হয়েছে।' : 'Something went wrong. Please try again.') });
   }
 }
 

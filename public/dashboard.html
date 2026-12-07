@@ -1,19 +1,19 @@
 <!doctype html>
-<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Growbard — ড্যাশবোর্ড</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/dashboard.css"><script defer src="/dashboard.js"></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Growbard — Dashboard</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/dashboard.css"><script defer src="/dashboard.js"></script></head>
 <body class="dashboard">
 <main id="login-view" class="login-view" hidden>
   <form id="login-form" class="card">
     <a class="brand" href="/offer"><img src="/assets/growbard-logo.svg" width="200" height="40" alt="Growbard"></a>
-    <h1>ড্যাশবোর্ডে প্রবেশ করুন</h1>
-    <label>পাসওয়ার্ড <input name="password" type="password" required autocomplete="current-password"></label>
-    <button class="btn dark full-button">লগইন</button>
+    <h1>Sign in to Growbard</h1>
+    <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+    <button class="btn dark full-button">Sign in</button>
     <p id="login-error" role="status"></p>
   </form>
 </main>
 <div id="dashboard-view" class="workspace-shell" hidden>
   <aside class="workspace-sidebar">
     <a class="workspace-brand" href="/dashboard"><span aria-hidden="true">G</span><strong>Growbard</strong></a>
-    <nav aria-label="ড্যাশবোর্ড">
+    <nav aria-label="Dashboard">
       <div class="workspace-group">
         <button type="button" data-view="overview" data-icon="home">Overview</button>
         <button type="button" data-view="leads" data-icon="inbox">Leads</button>
@@ -28,35 +28,35 @@
         <button type="button" data-view="employees" data-icon="people">Employees</button>
       </div>
     </nav>
-    <div class="workspace-sidebar-footer"><a href="/offer" data-icon="external">ওয়েবসাইট দেখুন</a><button type="button" id="logout" data-icon="logout">লগআউট</button></div>
+    <div class="workspace-sidebar-footer"><a href="/offer" data-icon="external">View website</a><button type="button" id="logout" data-icon="logout">Sign out</button></div>
   </aside>
   <main class="workspace-main">
-    <div class="workspace-top"><span id="breadcrumb"></span><span>ঢাকা সময় · UTC+6</span></div>
+    <div class="workspace-top"><span id="breadcrumb"></span><span>Dhaka time · UTC+6</span></div>
     <div class="workspace-heading"><h1 id="view-title"></h1><button type="button" id="new-record" class="btn dark" hidden></button></div>
     <p id="dashboard-status" role="status"></p>
     <div id="metrics" class="workspace-metrics" hidden></div>
     <section id="records">
       <div class="workspace-toolbar">
-        <div id="list-tabs" class="workspace-tabs" role="group" aria-label="স্ট্যাটাস ফিল্টার"></div>
-        <div class="workspace-search"><input id="record-search" type="search" aria-label="রেকর্ড খুঁজুন" placeholder="খুঁজুন…"><span id="record-count" aria-live="polite"></span></div>
+        <div id="list-tabs" class="workspace-tabs" role="group" aria-label="Filter by status"></div>
+        <div class="workspace-search"><input id="record-search" type="search" aria-label="Search records" placeholder="Search…"><span id="record-count" aria-live="polite"></span></div>
       </div>
       <div id="list" class="workspace-list"></div>
     </section>
     <form id="offer-editor" class="workspace-editor" hidden>
-      <label>হিরো শিরোনাম<input name="headline" required maxlength="110"></label>
-      <label>হিরো বর্ণনা<textarea name="description" rows="4" required maxlength="340"></textarea></label>
-      <label>অর্ডার বাটনের লেখা<input name="button" required maxlength="36"></label>
-      <div class="workspace-editor-actions"><button class="btn dark">পরিবর্তন প্রকাশ করুন</button><a class="btn outline" href="/offer">অফার পেজ দেখুন ↗</a></div>
+      <label>Hero headline<input name="headline" required maxlength="110"></label>
+      <label>Hero description<textarea name="description" rows="4" required maxlength="340"></textarea></label>
+      <label>Order button label<input name="button" required maxlength="36"></label>
+      <div class="workspace-editor-actions"><button class="btn dark">Publish changes</button><a class="btn outline" href="/offer">View offer page ↗</a></div>
     </form>
   </main>
   <dialog id="record-dialog" aria-labelledby="record-title">
     <form id="record-form">
-      <div class="dialog-heading"><h2 id="record-title"></h2><button type="button" class="btn outline" id="close-record" aria-label="বন্ধ করুন">×</button></div>
+      <div class="dialog-heading"><h2 id="record-title"></h2><button type="button" class="btn outline" id="close-record" aria-label="Close dialog">×</button></div>
       <div id="record-fields" class="record-fields"></div>
       <p id="record-error" role="alert"></p>
-      <div class="workspace-editor-actions"><button class="btn dark">সেভ করুন</button></div>
+      <div class="workspace-editor-actions"><button class="btn dark">Save changes</button></div>
     </form>
   </dialog>
 </div>
-<p id="boot-status" class="boot-status" role="status">ড্যাশবোর্ড লোড হচ্ছে…</p>
+<p id="boot-status" class="boot-status" role="status">Loading dashboard…</p>
 </body></html>
