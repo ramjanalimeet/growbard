@@ -1,3 +1,5 @@
+import { convertLead, getOffer, getWorkspace, saveRecord, updateOffer } from './workspace-api.mjs';
+
 const orderStatuses = ['new', 'contacted', 'in_progress', 'completed', 'closed'];
 const meetingStatuses = ['scheduled', 'done', 'cancelled'];
 const encoder = new TextEncoder();
@@ -72,6 +74,7 @@ export async function handleApi(request, { db, password, address, secure }) {
   try {
     const { pathname } = new URL(request.url);
     const { method } = request;
+    if (method === 'GET' && pathname === '/api/offer') return send(200, await getOffer(db));
     if (method === 'POST' && pathname === '/api/orders') {
       const body = await readBody(request);
       const name = field(body, 'name', 100);
@@ -121,9 +124,26 @@ export async function handleApi(request, { db, password, address, secure }) {
     }
     if (method === 'GET' && pathname === '/api/dashboard') {
       return send(200, {
+        ...await getWorkspace(db),
         orders: (await db.prepare('SELECT * FROM orders ORDER BY created DESC').all()).results,
         meetings: (await db.prepare('SELECT * FROM meetings ORDER BY starts').all()).results,
       });
+    }
+    if (method === 'PATCH' && pathname === '/api/offer') {
+      await updateOffer(db, await readBody(request));
+      return send(200, { ok: true });
+    }
+    const leadProject = /^\/api\/orders\/([A-F0-9]{12})\/project$/.exec(pathname);
+    if (method === 'POST' && leadProject) {
+      if (!await convertLead(db, leadProject[1])) throw problem('লিড পাওয়া যায়নি।', 404);
+      return send(200, { ok: true });
+    }
+    const record = /^\/api\/(projects|employees|ledger)(?:\/(\d{1,12}))?$/.exec(pathname);
+    if (record && ((method === 'POST' && !record[2]) || (method === 'PATCH' && record[2]))) {
+      if (!await saveRecord(db, record[1], record[2] ? Number(record[2]) : null, await readBody(request))) {
+        throw problem('রেকর্ড পাওয়া যায়নি।', 404);
+      }
+      return send(record[2] ? 200 : 201, { ok: true });
     }
     const order = /^\/api\/orders\/([A-F0-9]{12})$/.exec(pathname);
     if (method === 'PATCH' && order) {
@@ -135,27 +155,32 @@ export async function handleApi(request, { db, password, address, secure }) {
       }
       return send(200, { ok: true });
     }
-    if (method === 'POST' && pathname === '/api/meetings') {
+    const meeting = /^\/api\/meetings(?:\/(\d{1,12}))?$/.exec(pathname);
+    if (meeting && ((method === 'POST' && !meeting[1]) || (method === 'PATCH' && meeting[1]))) {
       const body = await readBody(request);
+      const status = body.status || 'scheduled';
+      if (!meetingStatuses.includes(status)) throw problem('সঠিক স্ট্যাটাস বেছে নিন।');
+      if (method === 'PATCH' && !Object.hasOwn(body, 'title') && !Object.hasOwn(body, 'starts')) {
+        const updated = await db.prepare('UPDATE meetings SET status = ? WHERE id = ?').bind(status, Number(meeting[1])).run();
+        if (!updated.meta.changes) throw problem('বুকিংটি পাওয়া যায়নি।', 404);
+        return send(200, { ok: true });
+      }
       const title = field(body, 'title', 120);
       const starts = field(body, 'starts', 16);
       const date = new Date(starts + '+06:00');
       if (!title || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(starts) || !Number.isFinite(date.valueOf()) ||
           new Date(date.valueOf() + 21_600_000).toISOString().slice(0, 16) !== starts) {
-        throw problem('মিটিংয়ের নাম ও সঠিক সময় দিন।');
+        throw problem('বুকিংয়ের নাম ও সঠিক সময় দিন।');
       }
-      await db.prepare('INSERT INTO meetings (title, starts) VALUES (?, ?)').bind(title, date.toISOString()).run();
-      return send(201, { ok: true });
-    }
-    const meeting = /^\/api\/meetings\/(\d{1,12})$/.exec(pathname);
-    if (method === 'PATCH' && meeting) {
-      const { status } = await readBody(request);
-      if (!meetingStatuses.includes(status)) throw problem('সঠিক স্ট্যাটাস বেছে নিন।');
-      const updated = await db.prepare('UPDATE meetings SET status = ? WHERE id = ?').bind(status, Number(meeting[1])).run();
-      if (!updated.meta.changes) {
-        throw problem('মিটিংটি পাওয়া যায়নি।', 404);
+      const values = [title, date.toISOString(), status];
+      if (meeting[1]) {
+        const updated = await db.prepare('UPDATE meetings SET title=?, starts=?, status=? WHERE id=?')
+          .bind(...values, Number(meeting[1])).run();
+        if (!updated.meta.changes) throw problem('বুকিংটি পাওয়া যায়নি।', 404);
+      } else {
+        await db.prepare('INSERT INTO meetings (title, starts, status) VALUES (?, ?, ?)').bind(...values).run();
       }
-      return send(200, { ok: true });
+      return send(meeting[1] ? 200 : 201, { ok: true });
     }
     throw problem('পৃষ্ঠাটি পাওয়া যায়নি।', 404);
   } catch (error) {

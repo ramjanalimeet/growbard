@@ -57,3 +57,10 @@ if ('IntersectionObserver' in window) {
   visibility.observe(heroActions);
   visibility.observe(form);
 }
+
+fetch('/api/offer').then((response) => response.ok ? response.json() : null).then((offer) => {
+  if (!offer) return;
+  document.querySelector('#offer-headline').textContent = offer.headline;
+  document.querySelector('#offer-description').textContent = offer.description;
+  document.querySelector('#offer-button').textContent = offer.button;
+}).catch(() => { /* The page includes the default offer copy. */ });

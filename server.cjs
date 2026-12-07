@@ -1,7 +1,7 @@
 const http = require('node:http');
 const { DatabaseSync } = require('node:sqlite');
 const { randomBytes } = require('node:crypto');
-const { mkdirSync, readFileSync, writeFileSync } = require('node:fs');
+const { mkdirSync, readdirSync, readFileSync, writeFileSync } = require('node:fs');
 const path = require('node:path');
 
 const dataDir = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
@@ -18,7 +18,21 @@ function localPassword() {
 const password = Buffer.from(process.env.DASHBOARD_PASSWORD || localPassword());
 const database = new DatabaseSync(path.join(dataDir, 'growbard.sqlite'));
 database.exec('PRAGMA journal_mode = WAL');
-database.exec(readFileSync(path.join(__dirname, 'migrations/0001_initial.sql'), 'utf8'));
+const migrationsDir = path.join(__dirname, 'migrations');
+database.exec('CREATE TABLE IF NOT EXISTS local_migrations (name TEXT PRIMARY KEY)');
+for (const file of readdirSync(migrationsDir).filter((name) => name.endsWith('.sql')).sort()) {
+  database.exec('BEGIN IMMEDIATE');
+  try {
+    if (!database.prepare('SELECT 1 FROM local_migrations WHERE name = ?').get(file)) {
+      database.exec(readFileSync(path.join(migrationsDir, file), 'utf8'));
+      database.prepare('INSERT INTO local_migrations (name) VALUES (?)').run(file);
+    }
+    database.exec('COMMIT');
+  } catch (error) {
+    database.exec('ROLLBACK');
+    throw error;
+  }
+}
 const staticFiles = {
   '/offer': ['public/index.html', 'text/html'],
   '/offer/': ['public/index.html', 'text/html'],

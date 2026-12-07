@@ -10,30 +10,53 @@
     <p id="login-error" role="status"></p>
   </form>
 </main>
-<div id="dashboard-view" class="shell" hidden>
-  <aside class="sidebar">
-    <a class="brand" href="/offer"><img src="/assets/growbard-logo.svg" width="200" height="40" alt="Growbard"></a>
+<div id="dashboard-view" class="workspace-shell" hidden>
+  <aside class="workspace-sidebar">
+    <a class="workspace-brand" href="/dashboard"><span aria-hidden="true">G</span><strong>Growbard</strong></a>
     <nav aria-label="ড্যাশবোর্ড">
-      <button data-view="overview"><span aria-hidden="true">⌂</span> সারসংক্ষেপ</button>
-      <button data-view="orders"><span aria-hidden="true">▤</span> অর্ডার</button>
-      <button data-view="meetings"><span aria-hidden="true">▦</span> মিটিং</button>
-      <button data-view="contacts"><span aria-hidden="true">♙</span> যোগাযোগ</button>
-      <span class="nav-group">প্রজেক্ট ম্যানেজমেন্ট</span>
-      <button data-view="projects"><span aria-hidden="true">▱</span> প্রজেক্ট</button>
+      <div class="workspace-group">
+        <button type="button" data-view="overview" data-icon="home">Overview</button>
+        <button type="button" data-view="leads" data-icon="inbox">Leads</button>
+        <button type="button" data-view="bookings" data-icon="calendar">Bookings</button>
+        <button type="button" data-view="offer" data-icon="page">Landing Page</button>
+      </div>
+      <div class="workspace-group">
+        <p>Project management</p>
+        <button type="button" data-view="projects" data-icon="folder">Projects</button>
+        <button type="button" data-view="earnings" data-icon="earnings">Earnings</button>
+        <button type="button" data-view="costs" data-icon="costs">Costs</button>
+        <button type="button" data-view="employees" data-icon="people">Employees</button>
+      </div>
     </nav>
-    <div class="sidebar-bottom"><a href="/offer">ওয়েবসাইট দেখুন ↗</a><button id="logout">লগআউট</button></div>
+    <div class="workspace-sidebar-footer"><a href="/offer" data-icon="external">ওয়েবসাইট দেখুন</a><button type="button" id="logout" data-icon="logout">লগআউট</button></div>
   </aside>
-  <main class="dashboard-main">
-    <div class="dashboard-top"><span id="breadcrumb"></span><span>ঢাকা সময় · UTC+6</span></div>
-    <div class="dashboard-heading"><h1 id="view-title"></h1><button id="refresh" class="btn outline">রিফ্রেশ</button></div>
+  <main class="workspace-main">
+    <div class="workspace-top"><span id="breadcrumb"></span><span>ঢাকা সময় · UTC+6</span></div>
+    <div class="workspace-heading"><h1 id="view-title"></h1><button type="button" id="new-record" class="btn dark" hidden></button></div>
     <p id="dashboard-status" role="status"></p>
-    <div id="metrics" class="metrics"></div>
-    <section class="panel">
-      <div class="panel-heading"><h2 id="list-title"></h2><div id="list-controls"></div></div>
-      <form id="meeting-form" hidden><label>মিটিংয়ের বিষয়<input name="title" required maxlength="120"></label><label>তারিখ ও সময় (ঢাকা)<input name="starts" type="datetime-local" required></label><button class="btn dark">মিটিং যোগ করুন</button></form>
-      <div id="list"></div>
+    <div id="metrics" class="workspace-metrics" hidden></div>
+    <section id="records">
+      <div class="workspace-toolbar">
+        <div id="list-tabs" class="workspace-tabs" role="group" aria-label="স্ট্যাটাস ফিল্টার"></div>
+        <div class="workspace-search"><input id="record-search" type="search" aria-label="রেকর্ড খুঁজুন" placeholder="খুঁজুন…"><span id="record-count" aria-live="polite"></span></div>
+      </div>
+      <div id="list" class="workspace-list"></div>
     </section>
+    <form id="offer-editor" class="workspace-editor" hidden>
+      <label>হিরো শিরোনাম<input name="headline" required maxlength="110"></label>
+      <label>হিরো বর্ণনা<textarea name="description" rows="4" required maxlength="340"></textarea></label>
+      <label>অর্ডার বাটনের লেখা<input name="button" required maxlength="36"></label>
+      <div class="workspace-editor-actions"><button class="btn dark">পরিবর্তন প্রকাশ করুন</button><a class="btn outline" href="/offer">অফার পেজ দেখুন ↗</a></div>
+    </form>
   </main>
+  <dialog id="record-dialog" aria-labelledby="record-title">
+    <form id="record-form">
+      <div class="dialog-heading"><h2 id="record-title"></h2><button type="button" class="btn outline" id="close-record" aria-label="বন্ধ করুন">×</button></div>
+      <div id="record-fields" class="record-fields"></div>
+      <p id="record-error" role="alert"></p>
+      <div class="workspace-editor-actions"><button class="btn dark">সেভ করুন</button></div>
+    </form>
+  </dialog>
 </div>
 <p id="boot-status" class="boot-status" role="status">ড্যাশবোর্ড লোড হচ্ছে…</p>
 </body></html>
