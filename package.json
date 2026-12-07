@@ -1,0 +1,21 @@
+{
+  "name": "growbard",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.cjs",
+    "check": "node --check server.cjs && node --check worker.mjs && node --check api.mjs && node --check public/site.js && node --check public/dashboard.js",
+    "build": "node scripts/build-assets.mjs",
+    "dev:worker": "npm run build && wrangler d1 migrations apply DB --local && wrangler dev",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@fontsource-variable/noto-sans-bengali": "^5.2.8"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.1"
+  }
+}

@@ -1,0 +1,86 @@
+const http = require('node:http');
+const { DatabaseSync } = require('node:sqlite');
+const { randomBytes } = require('node:crypto');
+const { mkdirSync, readFileSync, writeFileSync } = require('node:fs');
+const path = require('node:path');
+
+const dataDir = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
+mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+const passwordFile = path.join(dataDir, 'dashboard-password');
+function localPassword() {
+  try {
+    writeFileSync(passwordFile, randomBytes(18).toString('base64url') + '\n', { mode: 0o600, flag: 'wx' });
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+  }
+  return readFileSync(passwordFile, 'utf8').trim();
+}
+const password = Buffer.from(process.env.DASHBOARD_PASSWORD || localPassword());
+const database = new DatabaseSync(path.join(dataDir, 'growbard.sqlite'));
+database.exec('PRAGMA journal_mode = WAL');
+database.exec(readFileSync(path.join(__dirname, 'migrations/0001_initial.sql'), 'utf8'));
+const staticFiles = {
+  '/': ['public/index.html', 'text/html'],
+  '/dashboard': ['public/dashboard.html', 'text/html'],
+  '/dashboard/': ['public/dashboard.html', 'text/html'],
+  '/style.css': ['public/style.css', 'text/css'],
+  '/dashboard.css': ['public/dashboard.css', 'text/css'],
+  '/site.js': ['public/site.js', 'text/javascript'],
+  '/dashboard.js': ['public/dashboard.js', 'text/javascript'],
+};
+for (const subset of ['latin', 'bengali']) {
+  const filename = 'noto-sans-bengali-' + subset + '-wght-normal.woff2';
+  staticFiles['/fonts/' + filename] = ['node_modules/@fontsource-variable/noto-sans-bengali/files/' + filename, 'font/woff2'];
+}
+
+const db = {
+  prepare(sql) {
+    const statement = database.prepare(sql);
+    const bind = (...args) => ({
+      run: () => ({ meta: statement.run(...args) }),
+      all: () => ({ results: statement.all(...args) }),
+      first: () => statement.get(...args),
+    });
+    return { ...bind(), bind };
+  },
+};
+
+async function start() {
+  const { handleApi, setSecurityHeaders } = await import('./api.mjs');
+  http.createServer(async (incoming, outgoing) => {
+    const { method } = incoming;
+    const url = new URL(incoming.url, 'http://localhost');
+    const { pathname } = url;
+    const headers = new Headers();
+    setSecurityHeaders(headers);
+    try {
+      if (pathname.startsWith('/api/')) {
+        const body = method === 'GET' || method === 'HEAD' ? undefined : incoming;
+        const request = new Request(url, { method, headers: incoming.headers, body, duplex: 'half' });
+        const response = await handleApi(request, {
+          db, password: password.toString(), address: incoming.socket.remoteAddress || 'local',
+          secure: Boolean(incoming.socket.encrypted) || process.env.SECURE_COOKIES === '1',
+        });
+        response.headers.forEach((value, key) => headers.set(key, value));
+        outgoing.writeHead(response.status, Object.fromEntries(headers));
+        outgoing.end(await response.text());
+      } else if (Object.hasOwn(staticFiles, pathname) && ['GET', 'HEAD'].includes(method)) {
+        const [file, type] = staticFiles[pathname];
+        const content = readFileSync(path.join(__dirname, file));
+        headers.set('Content-Type', type.startsWith('text/') ? type + '; charset=utf-8' : type);
+        outgoing.writeHead(200, Object.fromEntries(headers));
+        outgoing.end(method === 'HEAD' ? undefined : content);
+      } else {
+        outgoing.writeHead(404, Object.fromEntries(headers));
+        outgoing.end('Page not found');
+      }
+    } catch (error) {
+      console.error(error);
+      if (!outgoing.headersSent) outgoing.writeHead(500, Object.fromEntries(headers));
+      outgoing.end();
+    }
+  }).listen(Number(process.env.PORT || 3000), process.env.HOST || '0.0.0.0', () => {
+    console.log('Growbard listening on port ' + (process.env.PORT || 3000));
+  });
+}
+start();

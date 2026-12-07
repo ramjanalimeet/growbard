@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Growbard — ড্যাশবোর্ড</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/dashboard.css"><script defer src="/dashboard.js"></script></head>
+<body class="dashboard">
+<main id="login-view" class="login-view" hidden>
+  <form id="login-form" class="card">
+    <a class="brand" href="/"><b>G</b> Growbard</a>
+    <h1>ড্যাশবোর্ডে প্রবেশ করুন</h1>
+    <label>পাসওয়ার্ড <input name="password" type="password" required autocomplete="current-password"></label>
+    <button class="btn dark full-button">লগইন</button>
+    <p id="login-error" role="status"></p>
+  </form>
+</main>
+<div id="dashboard-view" class="shell" hidden>
+  <aside class="sidebar">
+    <a class="brand" href="/"><b>G</b> Growbard</a>
+    <nav aria-label="ড্যাশবোর্ড">
+      <button data-view="overview"><span aria-hidden="true">⌂</span> সারসংক্ষেপ</button>
+      <button data-view="orders"><span aria-hidden="true">▤</span> অর্ডার</button>
+      <button data-view="meetings"><span aria-hidden="true">▦</span> মিটিং</button>
+      <button data-view="contacts"><span aria-hidden="true">♙</span> যোগাযোগ</button>
+      <span class="nav-group">প্রজেক্ট ম্যানেজমেন্ট</span>
+      <button data-view="projects"><span aria-hidden="true">▱</span> প্রজেক্ট</button>
+    </nav>
+    <div class="sidebar-bottom"><a href="/">ওয়েবসাইট দেখুন ↗</a><button id="logout">লগআউট</button></div>
+  </aside>
+  <main class="dashboard-main">
+    <div class="dashboard-top"><span id="breadcrumb"></span><span>ঢাকা সময় · UTC+6</span></div>
+    <div class="dashboard-heading"><h1 id="view-title"></h1><button id="refresh" class="btn outline">রিফ্রেশ</button></div>
+    <p id="dashboard-status" role="status"></p>
+    <div id="metrics" class="metrics"></div>
+    <section class="panel">
+      <div class="panel-heading"><h2 id="list-title"></h2><div id="list-controls"></div></div>
+      <form id="meeting-form" hidden><label>মিটিংয়ের বিষয়<input name="title" required maxlength="120"></label><label>তারিখ ও সময় (ঢাকা)<input name="starts" type="datetime-local" required></label><button class="btn dark">মিটিং যোগ করুন</button></form>
+      <div id="list"></div>
+    </section>
+  </main>
+</div>
+<p id="boot-status" class="boot-status" role="status">ড্যাশবোর্ড লোড হচ্ছে…</p>
+</body></html>
