@@ -26,19 +26,20 @@
   gap: 26px;
   overflow-y: auto;
   padding: 24px 15px 15px;
-  background: #16291e;
-  color: #e8f0e8;
+  background: #fff;
+  color: #203025;
+  border-right: 1px solid #e6ebe3;
 }
 .workspace-brand { display: inline-flex; align-items: center; gap: 10px; padding: 0 7px; font-size: 17px; letter-spacing: -.03em; }
 .workspace-brand > span { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 10px; background: #cbedbd; color: #1b4028; font: 800 20px system-ui; }
+.workspace-sidebar .workspace-brand > span { background: #275336; color: #fff; }
 .workspace-group { display: grid; gap: 3px; }
 .workspace-group + .workspace-group { margin-top: 19px; }
-.workspace-group > p { color: #aebfb0; font-size: 11px; font-weight: 650; margin: 0 8px 4px; }
+.workspace-group > p { color: #596858; font-size: 11px; font-weight: 650; margin: 0 8px 4px; }
 .workspace-group button,.workspace-sidebar-footer > * { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 43px; padding: 8px 11px; border: 0; border-radius: 8px; background: transparent; color: inherit; text-align: left; font-size: 13px; }
-.workspace-group button:hover,.workspace-sidebar-footer > *:hover { background: #253c2e; }
-.workspace-group button[aria-current=page] { background: #34513d; color: #f1ffed; font-weight: 700; }
-.workspace-sidebar :focus-visible { outline-color: #cbedbd; }
-.workspace-sidebar-footer { margin-top: auto; border-top: 1px solid #344b3b; padding-top: 12px; }
+.workspace-group button:hover,.workspace-sidebar-footer > *:hover { background: #e5eae1; }
+.workspace-group button[aria-current=page] { background: #e6f1e7; color: #234f31; font-weight: 700; }
+.workspace-sidebar-footer { margin-top: auto; border-top: 1px solid #dfe5da; padding-top: 12px; }
 .workspace-icon { width: 17px; height: 17px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 .workspace-main { width: 100%; max-width: 1500px; margin-inline: auto; min-width: 0; padding: 0 clamp(22px,4vw,52px) 46px; }
