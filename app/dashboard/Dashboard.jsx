@@ -27,21 +27,31 @@ function go(view) {
 function LoginView({ onSignedIn }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [reveal, setReveal] = useState(false);
+  const points = [
+    ['inbox', 'Every lead in one inbox', 'From the first message on your website to a signed project.'],
+    ['folder', 'Projects with their money', 'Client details, payments and costs side by side.'],
+    ['balance', 'Your fund at a glance', 'Income, Meta and Google ad spend, and what is left.'],
+  ];
   return (
     <main className="login-view">
-      <div className="login-panel">
-        <div className="login-intro">
-          <a className="workspace-brand is-light" href="/offer"><img src="/assets/growbard-mark.svg" width="36" height="36" alt="" /><strong>Growbard</strong></a>
-          <div>
-            <p className="login-kicker">Growbard workspace</p>
-            <h2>Leads, projects and finance in one calm place.</h2>
-            <ul className="login-points">
-              <li>Follow every lead from first message to project</li>
-              <li>Track bookings, payments and costs together</li>
-              <li>See your company fund at a glance</li>
-            </ul>
-          </div>
+      <section className="login-brand" aria-label="About Growbard">
+        <a className="login-logo" href="/offer"><img src="/assets/growbard-mark.svg" width="34" height="34" alt="" /><strong>Growbard</strong></a>
+        <div className="login-brand-copy">
+          <h2>Leads, projects and finance in one calm place.</h2>
+          <ul className="login-points">
+            {points.map(([icon, title, text]) => (
+              <li key={title}><span className="login-point-icon"><Icon name={icon} /></span><span><strong>{title}</strong><small>{text}</small></span></li>
+            ))}
+          </ul>
         </div>
+        <div className="login-preview" aria-hidden="true">
+          <div><small>New leads</small><strong>24</strong><i style={{ width: '72%' }} /></div>
+          <div><small>Income this month</small><strong>৳1,84,500</strong><i style={{ width: '58%' }} /></div>
+          <div><small>Marketing spend</small><strong>৳22,300</strong><i style={{ width: '34%' }} /></div>
+        </div>
+      </section>
+      <section className="login-side">
         <form className="login-card" onSubmit={async (event) => {
           event.preventDefault();
           const form = event.currentTarget;
@@ -54,14 +64,27 @@ function LoginView({ onSignedIn }) {
           } catch (failure) { setError(failure.message); }
           finally { setBusy(false); }
         }}>
-          <h1>Welcome back</h1>
-          <p className="login-sub">Sign in to manage your workspace.</p>
-          <label>Username <input name="username" maxLength={32} autoComplete="username" autoCapitalize="none" placeholder="owner" /></label>
-          <label>Password <input name="password" type="password" required autoComplete="current-password" /></label>
-          <button className="btn dark full-button" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-          <p id="login-error" role="status">{error}</p>
+          <a className="login-logo is-compact" href="/offer"><img src="/assets/growbard-mark.svg" width="30" height="30" alt="" /><strong>Growbard</strong></a>
+          <div className="login-heading">
+            <h1>Welcome back</h1>
+            <p>Sign in to your Growbard workspace.</p>
+          </div>
+          <label>Username
+            <span className="login-input"><Icon name="user" />
+              <input name="username" maxLength={32} autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="owner" autoFocus /></span>
+          </label>
+          <label>Password
+            <span className="login-input"><Icon name="lock" />
+              <input name="password" type={reveal ? 'text' : 'password'} required autoComplete="current-password" placeholder="Your password" />
+              <button type="button" className="login-reveal" onClick={() => setReveal((value) => !value)} aria-label={reveal ? 'Hide password' : 'Show password'}>{reveal ? 'Hide' : 'Show'}</button>
+            </span>
+          </label>
+          <p id="login-error" role="alert">{error}</p>
+          <button className="btn dark login-submit" disabled={busy}>{busy ? <><span className="spinner" aria-hidden="true" />Signing in…</> : <>Sign in<Icon name="arrow" /></>}</button>
+          <p className="login-foot"><Icon name="check" />Secure sign-in · Asia/Dhaka</p>
+          <a className="login-back" href="/offer"><Icon name="external" />Back to website</a>
         </form>
-      </div>
+      </section>
     </main>
   );
 }
