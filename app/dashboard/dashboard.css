@@ -1172,6 +1172,17 @@ a.metric-card:hover, .dashboard a.metric-card:hover { transform: none; }
   .workspace-app-nav .nav-count { position: static; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #eb5757; color: #fff; font-size: 11.5px; line-height: 20px; }
   .workspace-app-nav button[aria-current=page] .nav-count { background: #fff; color: #191919; }
 
+  /* compact floating pill */
+  .workspace-app-nav {
+    inset: auto 0 calc(10px + env(safe-area-inset-bottom)); left: 50%; right: auto; transform: translateX(-50%);
+    grid-auto-columns: auto; gap: 2px; padding: 4px; width: max-content;
+    border: 1px solid var(--divider); border-radius: 999px; background: rgba(255,255,255,.94);
+    box-shadow: 0 6px 20px rgba(15,15,15,.12), 0 1px 3px rgba(15,15,15,.08);
+  }
+  .workspace-app-nav button { min-height: 34px; padding: 0 14px; gap: 6px; border-radius: 999px; font-size: 13px; }
+  .workspace-app-nav .workspace-icon { width: 16px; height: 16px; }
+  .workspace-app-nav .nav-count { min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; font-size: 10.5px; line-height: 17px; }
+
   /* clean list instead of cards for leads and bookings */
   .workspace-records[data-view=leads] .workspace-list tbody,
   .workspace-records[data-view=bookings] .workspace-list tbody { display: block; overflow: hidden; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1px var(--divider), 0 1px 2px rgba(15,15,15,.04); }
