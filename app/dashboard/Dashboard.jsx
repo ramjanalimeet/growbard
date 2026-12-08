@@ -177,7 +177,7 @@ function buildMetrics(data, current, period) {
       ['Pending projects', 'clock', '', digits.format(planned.length)],
       ['Total projects', 'folder', '', digits.format(data.projects.length)],
       ['Pending opportunity', 'clock', '', cents(planned.reduce((sum, row) => sum + row.estimated_value, 0))],
-      ['Project earnings received', 'earnings', '', cents(projectIncome)],
+      ['Earnings received', 'earnings', '', cents(projectIncome), 'Payments linked to projects'],
     ];
   }
   if (current === 'earnings') {
@@ -187,8 +187,8 @@ function buildMetrics(data, current, period) {
     const lastMonth = previous.toISOString().slice(0, 7);
     const incomeFor = (prefix) => total('earnings', (status, row) => status === 'settled' && row.booked_on.startsWith(prefix));
     return [
-      [monthLabel(thisMonth) + ' received', 'calendar', '', cents(incomeFor(thisMonth))],
-      [monthLabel(lastMonth) + ' received', 'clock', '', cents(incomeFor(lastMonth))],
+      ['Received this month', 'calendar', '', cents(incomeFor(thisMonth)), monthLabel(thisMonth)],
+      ['Received last month', 'clock', '', cents(incomeFor(lastMonth)), monthLabel(lastMonth)],
       ['Monthly recurring', 'calendar', '', cents(active.reduce((sum, row) => sum + (row.billing_type === 'monthly' ? row.monthly_rate : 0), 0)), 'Active monthly rates'],
       ['Total received', 'earnings', '', cents(earnings)],
       ['Pending payments', 'balance', '', cents(total('earnings', (status) => status === 'pending'))],
@@ -210,12 +210,12 @@ function buildMetrics(data, current, period) {
   const income = total('earnings', (status, row) => status === 'settled' && selected(row.booked_on));
   const paidCosts = total('costs', (status, row) => status === 'settled' && selected(row.booked_on));
   return [
-    ['New leads ' + label, 'inbox', 'leads', digits.format(data.orders.filter((row) => selected(datePart(row.created))).length)],
-    ['Total bookings ' + label, 'calendar', 'bookings', digits.format(data.meetings.filter((row) => selected(datePart(row.starts))).length)],
-    ['New projects ' + label, 'folder', 'projects', digits.format(data.projects.filter((row) => selected(datePart(row.created) || row.starts_on)).length)],
-    ['Total income ' + label, 'earnings', 'earnings', cents(income)],
-    ['Total costs ' + label, 'costs', 'costs', cents(paidCosts)],
-    ['Net income ' + label, 'balance', '', cents(income - paidCosts)],
+    ['New leads', 'inbox', 'leads', digits.format(data.orders.filter((row) => selected(datePart(row.created))).length), label],
+    ['Bookings', 'calendar', 'bookings', digits.format(data.meetings.filter((row) => selected(datePart(row.starts))).length), label],
+    ['New projects', 'folder', 'projects', digits.format(data.projects.filter((row) => selected(datePart(row.created) || row.starts_on)).length), label],
+    ['Income', 'earnings', 'earnings', cents(income), label],
+    ['Costs paid', 'costs', 'costs', cents(paidCosts), label],
+    ['Net income', 'balance', '', cents(income - paidCosts), label],
   ];
 }
 
@@ -226,7 +226,7 @@ function Metrics({ items, access }) {
         const link = route && access(route);
         const Tag = link ? 'a' : 'article';
         return (
-          <Tag key={label} className={'metric-card' + (label === 'Available Fund' ? ' metric-balance' : '')} data-tone={tones[icon] || 'slate'} href={link ? '#' + route : undefined}>
+          <Tag key={label} className={'metric-card' + (label === 'Available Fund' ? ' metric-balance' : '')} data-tone={tones[icon] || 'slate'} href={link ? '#' + route : undefined} title={note ? label + ' — ' + note : label}>
             <span className="metric-top">
               <span className="metric-icon"><Icon name={icon} /></span>
               {link && <Icon name="arrow" />}
