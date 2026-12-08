@@ -91,7 +91,7 @@
 .lp-memo-title b{font-size:17px}
 .lp-memo-title small{font-size:12.5px}
 .lp-memo-lines{list-style:none;margin:0;padding:8px 0;display:grid}
-.lp-memo-lines li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:13px;padding:13px 0;border-bottom:1px dotted #dfe7da}
+.lp-memo-lines li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:13px;padding:15px 0;border-bottom:1px dotted #dfe7da}
 .lp-memo-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;color:#fff;background:linear-gradient(140deg,#57b215,#2a7008);box-shadow:0 5px 10px #3c94122e}
 .lp-memo-icon.is-brand{background:#fff;border:1px solid var(--line);box-shadow:none}
 .lp-memo-icon .offer-icon{width:19px;height:19px}
@@ -270,3 +270,14 @@
 .showcase-note strong{color:var(--ink)}
 .showcase-options button{cursor:pointer;font-weight:650;font-size:12.5px}
 
+
+/* memo: what you get */
+.lp-memo-item b{line-height:1.5}
+.lp-memo-price{padding-top:6px}
+.lp-memo-icon{margin-top:2px}
+.lp-memo-points{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.lp-memo-points span{display:inline-flex;align-items:center;gap:5px;padding:3px 10px 3px 8px;border-radius:999px;background:#f3f9ee;border:1px solid #e1eed8;color:var(--ink-2);font-size:12.5px;font-weight:600;line-height:1.5}
+.lp-memo-points span:before{content:'✓';color:var(--leaf);font:700 10.5px system-ui}
+.lp-memo-lines .is-free .lp-memo-points span{background:#fff;border-color:#cfe4c1;color:var(--leaf-d)}
+.lp-memo-lines .is-free .lp-memo-price{margin-top:4px;padding:3px 12px}
+@media(min-width:981px){.lp-checkout>.lp-form{position:sticky;top:88px}}
