@@ -35,10 +35,10 @@ In the Cloudflare Git build settings, use:
 | Setting | Value |
 | --- | --- |
 | Root directory | Repository root |
-| Build command | `npx opennextjs-cloudflare build` |
-| Deploy command | `npx wrangler d1 migrations apply DB --remote && npx opennextjs-cloudflare deploy` |
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` |
 | Enable preview builds | Off until there is a separate preview database |
 
-Or deploy from an authenticated terminal with `npm run deploy`.
+`npm run build` runs `next build` and then bundles the Worker into `.open-next/`, which `wrangler deploy` uploads. When a change adds a new file under `migrations/`, apply it with `npx wrangler d1 migrations apply DB --remote`, or use `npm run deploy` from an authenticated terminal, which builds, migrates and deploys.
 
 Add a Worker secret named `DASHBOARD_PASSWORD` under **Settings → Variables and Secrets** (or `npx wrangler secret put DASHBOARD_PASSWORD`). The dashboard requires it; the landing page and order form work without it. Dashboard sessions expire after eight hours, and meeting times use Asia/Dhaka.

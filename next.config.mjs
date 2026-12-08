@@ -15,6 +15,7 @@ const csp = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: 'standalone',
   poweredByHeader: false,
   async redirects() {
     return [{ source: '/', destination: '/offer', permanent: true }];
