@@ -177,7 +177,7 @@ function buildMetrics(data, current, period) {
       ['Pending projects', 'clock', '', digits.format(planned.length)],
       ['Total projects', 'folder', '', digits.format(data.projects.length)],
       ['Pending opportunity', 'clock', '', cents(planned.reduce((sum, row) => sum + row.estimated_value, 0))],
-      ['Project earnings received', 'earnings', '', cents(projectIncome)],
+      ['Earnings received', 'earnings', '', cents(projectIncome), 'Payments linked to projects'],
     ];
   }
   if (current === 'earnings') {
@@ -187,8 +187,8 @@ function buildMetrics(data, current, period) {
     const lastMonth = previous.toISOString().slice(0, 7);
     const incomeFor = (prefix) => total('earnings', (status, row) => status === 'settled' && row.booked_on.startsWith(prefix));
     return [
-      [monthLabel(thisMonth) + ' received', 'calendar', '', cents(incomeFor(thisMonth))],
-      [monthLabel(lastMonth) + ' received', 'clock', '', cents(incomeFor(lastMonth))],
+      ['Received this month', 'calendar', '', cents(incomeFor(thisMonth)), monthLabel(thisMonth)],
+      ['Received last month', 'clock', '', cents(incomeFor(lastMonth)), monthLabel(lastMonth)],
       ['Monthly recurring', 'calendar', '', cents(active.reduce((sum, row) => sum + (row.billing_type === 'monthly' ? row.monthly_rate : 0), 0)), 'Active monthly rates'],
       ['Total received', 'earnings', '', cents(earnings)],
       ['Pending payments', 'balance', '', cents(total('earnings', (status) => status === 'pending'))],

@@ -718,3 +718,23 @@ a.metric-card:hover .metric-top > .workspace-icon { opacity: 1; }
 @media (max-width: 740px) {
   .workspace-metrics > .metric-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
+
+/* ===================== Desktop polish ===================== */
+@media (min-width: 741px) {
+  .workspace-page { max-width: 1360px; padding-inline: clamp(24px, 3.2vw, 48px); }
+  .workspace-metrics { gap: 10px; }
+  .metric-card { padding: 12px 14px; transition: box-shadow .15s, transform .15s; }
+  a.metric-card:hover { transform: translateY(-1px); box-shadow: inset 0 0 0 1px var(--border), 0 4px 12px rgba(15,15,15,.06); }
+  .metric-card strong { font-size: 18px; }
+  /* Income chart and fund cards get inner padding */
+  .income-chart { padding: 16px 20px 12px; }
+  .income-chart-heading { margin-inline: -20px; padding: 0 20px 12px; }
+  .fund-deposits { padding: 0 14px 6px; }
+  .fund-deposits li:last-child { border-bottom: 0; }
+  /* Tables: calmer rows */
+  .workspace-list tbody tr td { transition: background .1s; }
+  .workspace-list th { font-size: 12.5px; letter-spacing: .01em; }
+  /* Overview panels as cards */
+  .overview-panel { padding: 14px 16px 6px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 1px var(--divider), 0 1px 2px rgba(15,15,15,.04); }
+}
+@media (min-width: 741px) { .overview-panels { gap: 14px; } }
