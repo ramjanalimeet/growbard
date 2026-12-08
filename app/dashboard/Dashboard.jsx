@@ -210,12 +210,12 @@ function buildMetrics(data, current, period) {
   const income = total('earnings', (status, row) => status === 'settled' && selected(row.booked_on));
   const paidCosts = total('costs', (status, row) => status === 'settled' && selected(row.booked_on));
   return [
-    ['New leads ' + label, 'inbox', 'leads', digits.format(data.orders.filter((row) => selected(datePart(row.created))).length)],
-    ['Total bookings ' + label, 'calendar', 'bookings', digits.format(data.meetings.filter((row) => selected(datePart(row.starts))).length)],
-    ['New projects ' + label, 'folder', 'projects', digits.format(data.projects.filter((row) => selected(datePart(row.created) || row.starts_on)).length)],
-    ['Total income ' + label, 'earnings', 'earnings', cents(income)],
-    ['Total costs ' + label, 'costs', 'costs', cents(paidCosts)],
-    ['Net income ' + label, 'balance', '', cents(income - paidCosts)],
+    ['New leads', 'inbox', 'leads', digits.format(data.orders.filter((row) => selected(datePart(row.created))).length), label],
+    ['Bookings', 'calendar', 'bookings', digits.format(data.meetings.filter((row) => selected(datePart(row.starts))).length), label],
+    ['New projects', 'folder', 'projects', digits.format(data.projects.filter((row) => selected(datePart(row.created) || row.starts_on)).length), label],
+    ['Income', 'earnings', 'earnings', cents(income), label],
+    ['Costs paid', 'costs', 'costs', cents(paidCosts), label],
+    ['Net income', 'balance', '', cents(income - paidCosts), label],
   ];
 }
 
@@ -226,7 +226,7 @@ function Metrics({ items, access }) {
         const link = route && access(route);
         const Tag = link ? 'a' : 'article';
         return (
-          <Tag key={label} className={'metric-card' + (label === 'Available Fund' ? ' metric-balance' : '')} data-tone={tones[icon] || 'slate'} href={link ? '#' + route : undefined}>
+          <Tag key={label} className={'metric-card' + (label === 'Available Fund' ? ' metric-balance' : '')} data-tone={tones[icon] || 'slate'} href={link ? '#' + route : undefined} title={note ? label + ' — ' + note : label}>
             <span className="metric-top">
               <span className="metric-icon"><Icon name={icon} /></span>
               {link && <Icon name="arrow" />}

@@ -647,3 +647,74 @@ a.metric-card:hover .metric-top > .workspace-icon { opacity: 1; }
   .workspace-list tr.is-clickable:active { background: #f7f7f5; }
   .cell-link { max-width: 100%; }
 }
+
+/* ===================== Compact header + metric cards ===================== */
+.workspace-page { padding-top: 18px; }
+.workspace-heading { margin-bottom: 14px; gap: 12px; }
+.page-icon { width: 36px; height: 36px; border-radius: 9px; }
+.page-icon .workspace-icon { width: 18px; height: 18px; }
+.workspace-page-label { font-size: 22px; line-height: 1.25; }
+.overview-mode .workspace-page-label { font-size: 22px; }
+.workspace-title p { font-size: 13px; }
+#dashboard-status { margin-bottom: 12px; }
+
+.workspace-metrics { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 16px; }
+.metric-card {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto;
+  column-gap: 10px; row-gap: 0; align-items: center; padding: 10px 12px; border-radius: 8px;
+}
+.metric-card .metric-top { grid-row: 1 / span 2; margin: 0; }
+.metric-card .metric-top > .workspace-icon { position: absolute; top: 8px; right: 8px; width: 12px; height: 12px; }
+.metric-card .metric-icon { width: 28px; height: 28px; border-radius: 7px; }
+.metric-card .metric-icon .workspace-icon { width: 15px; height: 15px; }
+.metric-card small { font-size: 12px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 12px; }
+.metric-card strong { font-size: 17px; line-height: 1.3; margin-top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.metric-card .metric-note { display: none; }
+.income-chart { margin-top: 0; }
+
+@media (max-width: 740px) {
+  .workspace-page { padding-top: 14px; }
+  .workspace-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
+  .metric-card { padding: 9px 10px; column-gap: 8px; }
+  .metric-card .metric-icon { width: 24px; height: 24px; }
+  .metric-card strong { font-size: 15px; }
+  .page-icon { width: 32px; height: 32px; }
+  .workspace-page-label, .overview-mode .workspace-page-label { font-size: 20px; }
+}
+
+/* ===================== Mobile optimisation ===================== */
+@media (max-width: 740px) {
+  .workspace-title { gap: 10px; }
+  .workspace-title p { font-size: 12.5px; line-height: 1.35; }
+  .workspace-heading { margin-bottom: 12px; }
+  .overview-period { gap: 6px; }
+  .period-stepper button { min-height: 34px; }
+  /* Chart fits the screen instead of scrolling sideways */
+  .income-chart { margin-bottom: 20px; padding: 12px; }
+  .income-chart-heading { padding-bottom: 6px; margin-bottom: 6px; align-items: center; }
+  .income-chart-heading h2 { font-size: 15px; }
+  .income-chart-heading p { font-size: 12px; }
+  #income-chart-year { display: none; }
+  .income-chart-total strong { font-size: 17px; }
+  .income-chart-total { text-align: right; }
+  .income-chart-plot { overflow: visible; }
+  .income-chart-plot svg { min-width: 0; }
+  .income-chart-plot .income-value { display: none; }
+  .income-chart-plot .income-axis { font-size: 26px; }
+  /* Overview panels */
+  .overview-panel-head h2, .section-title { font-size: 16px; }
+  /* Record cards */
+  .workspace-list tr { padding: 6px 12px; }
+  .workspace-list td, .workspace-list td + td { padding: 4px 0; font-size: 14px; }
+  .workspace-list td:first-child { padding-bottom: 8px; margin-bottom: 2px; }
+  .workspace-tabs button { font-size: 14px; }
+}
+@media (max-width: 380px) {
+  .workspace-page { padding-inline: 12px; }
+  .metric-card { padding: 8px; column-gap: 6px; }
+  .metric-card .metric-icon { display: none; }
+  .metric-card .metric-top { display: none; }
+}
+@media (max-width: 740px) {
+  .workspace-metrics > .metric-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
