@@ -1151,3 +1151,81 @@ a.metric-card:hover, .dashboard a.metric-card:hover { transform: none; }
 @media (prefers-reduced-motion: reduce) {
   .dashboard *, .dashboard *::before, .dashboard *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ===================== Simple mobile: leads + bookings ===================== */
+@media (max-width: 740px) {
+  /* no stat cards on phones */
+  .workspace-metrics { display: none !important; }
+  .workspace-page { padding-top: 12px; }
+  .workspace-heading { margin-bottom: 10px; }
+  .workspace-title p { display: none; }
+  .page-icon { width: 30px; height: 30px; border-radius: 8px; }
+  .page-icon .workspace-icon { width: 16px; height: 16px; }
+  .workspace-page-label, .overview-mode .workspace-page-label { font-size: 21px; }
+  #new-record { min-height: 40px; border-radius: 10px; }
+
+  /* bottom bar with two tabs */
+  .workspace-app-nav { grid-auto-columns: 1fr; gap: 6px; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); }
+  .workspace-app-nav button { flex-direction: row; display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 46px; border-radius: 12px; font-size: 14.5px; font-weight: 600; color: var(--text-2); }
+  .workspace-app-nav button[aria-current=page] { background: #191919; color: #fff; }
+  .workspace-app-nav button[aria-current=page] .workspace-icon { color: #fff; }
+  .workspace-app-nav .nav-count { position: static; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #eb5757; color: #fff; font-size: 11.5px; line-height: 20px; }
+  .workspace-app-nav button[aria-current=page] .nav-count { background: #fff; color: #191919; }
+
+  /* clean list instead of cards for leads and bookings */
+  .workspace-records[data-view=leads] .workspace-list tbody,
+  .workspace-records[data-view=bookings] .workspace-list tbody { display: block; overflow: hidden; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1px var(--divider), 0 1px 2px rgba(15,15,15,.04); }
+  .workspace-records[data-view=leads] .workspace-list tr,
+  .workspace-records[data-view=bookings] .workspace-list tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px;
+    padding: 12px 14px; border-radius: 0; background: none; box-shadow: none;
+  }
+  .workspace-records[data-view=leads] .workspace-list tr + tr,
+  .workspace-records[data-view=bookings] .workspace-list tr + tr { border-top: 1px solid var(--divider); }
+  .workspace-records[data-view=leads] .workspace-list td,
+  .workspace-records[data-view=bookings] .workspace-list td { display: block; position: static; padding: 0; margin: 0; border: 0; min-width: 0; }
+  .workspace-records[data-view=leads] .workspace-cell-label,
+  .workspace-records[data-view=bookings] .workspace-cell-label { display: none; }
+  .workspace-records[data-view=leads] .workspace-list td:first-child,
+  .workspace-records[data-view=bookings] .workspace-list td:first-child { padding: 0; border: 0; }
+
+  /* lead row: person | status ; business · time */
+  .workspace-records[data-view=leads] td:nth-child(1) { grid-column: 1; grid-row: 1; }
+  .workspace-records[data-view=leads] td:nth-child(3) { grid-column: 2; grid-row: 1; }
+  .workspace-records[data-view=leads] td:nth-child(2) { grid-column: 1; grid-row: 2; padding-left: 46px !important; color: var(--text-2); font-size: 13px; }
+  .workspace-records[data-view=leads] td:nth-child(4) { grid-column: 2; grid-row: 2; color: var(--text-3); font-size: 12px; text-align: right; white-space: nowrap; }
+  .workspace-records[data-view=leads] td:nth-child(5) { grid-column: 1 / -1; grid-row: 3; padding-left: 46px !important; }
+  .workspace-records[data-view=leads] td:nth-child(2).is-empty { display: none; }
+  .workspace-records[data-view=leads] td:nth-child(2) small { display: none; }
+  .workspace-records[data-view=leads] .cell-person { gap: 12px; }
+  .workspace-records[data-view=leads] .cell-avatar { width: 34px; height: 34px; font-size: 12px; }
+  .workspace-records[data-view=leads] .cell-person strong { font-size: 15px; }
+  .workspace-records[data-view=leads] .cell-person small { font-size: 12.5px; }
+  .dashboard .workspace-records[data-view=leads] .workspace-stage { width: auto; height: 28px; min-height: 28px; font-size: 13px; padding-right: 24px; }
+  .workspace-records[data-view=leads] tr.is-clickable:active { background: #f7f7f5; }
+
+  /* booking row: title | status ; date | edit */
+  .workspace-records[data-view=bookings] td:nth-child(1) { grid-column: 1; grid-row: 1; font-size: 15px; font-weight: 600; }
+  .workspace-records[data-view=bookings] td:nth-child(2) { grid-column: 2; grid-row: 1; }
+  .workspace-records[data-view=bookings] td:nth-child(3) { grid-column: 1; grid-row: 2; color: var(--text-2); font-size: 13px; }
+  .workspace-records[data-view=bookings] td:nth-child(4) { grid-column: 2; grid-row: 2; justify-self: end; }
+  .workspace-records[data-view=bookings] td.is-action .btn { width: auto; min-height: 28px; padding: 0 10px; font-size: 12.5px; box-shadow: none; color: var(--blue); }
+  .dashboard .workspace-records[data-view=bookings] .workspace-stage { width: auto; height: 28px; min-height: 28px; font-size: 13px; padding-right: 24px; }
+
+  /* toolbar stays light */
+  .workspace-records[data-view=leads] .workspace-toolbar,
+  .workspace-records[data-view=bookings] .workspace-toolbar { margin-bottom: 10px; }
+  .workspace-records[data-view=leads] .workspace-search > span,
+  .workspace-records[data-view=bookings] .workspace-search > span { display: none; }
+
+  /* menu sheet: simple list */
+  .dashboard dialog.workspace-menu { max-height: 88dvh; }
+  .workspace-menu-links > button, .workspace-menu-links > a { min-height: 46px; border-radius: 10px; }
+  .workspace-menu-links .nav-count { margin-left: auto; }
+}
+@media (max-width: 740px) {
+  .workspace-records[data-view=leads] .workspace-list td.is-empty,
+  .workspace-records[data-view=bookings] .workspace-list td.is-empty { display: none; }
+  .workspace-records[data-view=leads] td:nth-child(5) .cell-link { margin-top: 4px; font-size: 12.5px; }
+  .workspace-records[data-view=leads] .workspace-list tr { padding: 11px 14px; }
+}
