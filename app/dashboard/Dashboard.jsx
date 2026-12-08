@@ -124,7 +124,7 @@ function SearchPalette({ open, onClose, data, access, current, onSearch, onOpenR
       <h2 id="search-title" className="visually-hidden">Search</h2>
       <div className="search-field">
         <Icon name="search" />
-        <input autoFocus type="search" autoComplete="off" placeholder="Search leads, projects, bookings or pages…" aria-label="Search"
+        <input autoFocus type="text" autoComplete="off" spellCheck={false} placeholder="Search leads, projects, bookings or pages…" aria-label="Search"
           role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" value={query}
           aria-activedescendant={results[active] ? 'search-' + results[active].key : undefined}
           onChange={(event) => { setQuery(event.target.value); setActive(0); }}
@@ -132,6 +132,7 @@ function SearchPalette({ open, onClose, data, access, current, onSearch, onOpenR
             if (event.key === 'ArrowDown') { event.preventDefault(); setActive((i) => Math.min(i + 1, results.length - 1)); }
             else if (event.key === 'ArrowUp') { event.preventDefault(); setActive((i) => Math.max(i - 1, 0)); }
             else if (event.key === 'Enter') { event.preventDefault(); choose(results[active]); }
+            else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose(); }
           }} />
         <kbd>esc</kbd>
       </div>
@@ -536,27 +537,58 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
 
 function OfferEditor({ data, canEdit, refresh, setStatus }) {
   const [busy, setBusy] = useState(false);
+  const initial = { headline: data.offer?.headline || '', description: data.offer?.description || '', button: data.offer?.button || '' };
+  const [draft, setDraft] = useState(initial);
+  const changed = Object.keys(initial).some((key) => initial[key] !== draft[key]);
+  const update = (key) => (event) => setDraft((current) => ({ ...current, [key]: event.target.value }));
+  const counter = (key, max) => <span className={'char-count' + (draft[key].length > max * 0.9 ? ' is-near' : '')}>{draft[key].length}/{max}</span>;
   return (
-    <form key={JSON.stringify(data.offer)} className="workspace-editor" onSubmit={async (event) => {
-      event.preventDefault();
-      setBusy(true);
-      setStatus('');
-      try {
-        await api('offer', 'PATCH', Object.fromEntries(new FormData(event.currentTarget)));
-        await refresh();
-        setStatus('Offer page changes published.');
-      } catch (error) { setStatus(error.message); }
-      finally { setBusy(false); }
-    }}>
-      <div className="workspace-editor-heading"><h2>Hero content</h2><p>These fields update the public offer page.</p></div>
-      <label>Hero headline<input name="headline" required maxLength={110} readOnly={!canEdit} defaultValue={data.offer?.headline} /></label>
-      <label>Hero description<textarea name="description" rows={4} required maxLength={340} readOnly={!canEdit} defaultValue={data.offer?.description} /></label>
-      <label>Order button label<input name="button" required maxLength={36} readOnly={!canEdit} defaultValue={data.offer?.button} /></label>
-      <div className="workspace-editor-actions">
-        <a className="btn outline" href="/offer"><Icon name="external" />View offer page</a>
-        {canEdit && <button className="btn dark" disabled={busy}><Icon name="publish" />Publish changes</button>}
-      </div>
-    </form>
+    <div className="offer-editor">
+      <form className="offer-form" onSubmit={async (event) => {
+        event.preventDefault();
+        setBusy(true);
+        setStatus('');
+        try {
+          await api('offer', 'PATCH', draft);
+          await refresh();
+          setStatus('Offer page changes published.');
+        } catch (error) { setStatus(error.message); }
+        finally { setBusy(false); }
+      }}>
+        <div className="offer-card">
+          <div className="offer-card-head">
+            <span><strong>Hero content</strong><small>The first thing visitors see on your offer page.</small></span>
+            {changed && <span className="workspace-chip" data-color="yellow">Unpublished changes</span>}
+          </div>
+          <div className="offer-fields">
+            <label className="field"><span className="field-row"><span className="field-label">Headline</span>{counter('headline', 110)}</span>
+              <input name="headline" required maxLength={110} readOnly={!canEdit} value={draft.headline} onChange={update('headline')} /></label>
+            <label className="field"><span className="field-row"><span className="field-label">Description</span>{counter('description', 340)}</span>
+              <textarea name="description" rows={4} required maxLength={340} readOnly={!canEdit} value={draft.description} onChange={update('description')} /></label>
+            <label className="field"><span className="field-row"><span className="field-label">Order button label</span>{counter('button', 36)}</span>
+              <input name="button" required maxLength={36} readOnly={!canEdit} value={draft.button} onChange={update('button')} /></label>
+          </div>
+          <div className="offer-card-foot">
+            <a className="btn outline" href="/offer" target="_blank" rel="noopener"><Icon name="external" />View offer page</a>
+            <span className="record-foot-spacer" />
+            {canEdit && changed && <button type="button" className="btn ghost" onClick={() => setDraft(initial)}>Discard</button>}
+            {canEdit && <button className="btn dark" disabled={busy || !changed}>{busy ? <span className="spinner" aria-hidden="true" /> : <Icon name="publish" />}Publish changes</button>}
+          </div>
+        </div>
+      </form>
+      <aside className="offer-preview" aria-label="Live preview">
+        <p className="offer-preview-label"><span className="live-dot" aria-hidden="true" />Live preview</p>
+        <div className="offer-preview-frame">
+          <div className="offer-preview-bar"><i /><i /><i /><span>growbard · offer</span></div>
+          <div className="offer-preview-hero">
+            <img src="/assets/growbard-logo.svg" alt="" height="22" />
+            <h3>{draft.headline || 'Your headline'}</h3>
+            <p>{draft.description || 'Your description'}</p>
+            <span className="offer-preview-button">{draft.button || 'Button'} →</span>
+          </div>
+        </div>
+      </aside>
+    </div>
   );
 }
 
@@ -1039,7 +1071,24 @@ export default function Dashboard() {
 
   const access = useCallback((section, edit = false) => canAccess(data, section, edit), [data]);
 
-  if (phase === 'loading') return <div className="dashboard"><p className="boot-status">Loading dashboard…</p></div>;
+  useEffect(() => {
+    if (!status) return undefined;
+    const timer = setTimeout(() => setStatus(''), 4200);
+    return () => clearTimeout(timer);
+  }, [status]);
+
+  if (phase === 'loading') {
+    return (
+      <div className="dashboard" aria-busy="true">
+        <div className="boot-skeleton" aria-label="Loading dashboard">
+          <aside className="sk-sidebar"><i className="sk sk-brand" />{[1, 2, 3, 4, 5, 6, 7].map((n) => <i key={n} className="sk sk-nav" />)}</aside>
+          <main className="sk-main"><i className="sk sk-top" /><i className="sk sk-title" />
+            <div className="sk-cards">{[1, 2, 3, 4, 5].map((n) => <i key={n} className="sk sk-card" />)}</div>
+            <i className="sk sk-panel" /></main>
+        </div>
+      </div>
+    );
+  }
   if (phase === 'error') return <div className="dashboard"><p className="boot-status">{bootError}</p></div>;
   if (phase === 'login') return <div className="dashboard"><LoginView onSignedIn={refresh} /></div>;
 
@@ -1155,7 +1204,7 @@ export default function Dashboard() {
               </button>
             </div>
           </header>
-          <div className="workspace-page">
+          <div className="workspace-page" key={current}>
           <div className="workspace-heading">
             <div className="workspace-title">
               <span className="page-icon" aria-hidden="true"><Icon name={viewIcons[current]} /></span>
@@ -1187,7 +1236,7 @@ export default function Dashboard() {
             )}
           </div>
 
-          {status && <p id="dashboard-status" role="status">{status}</p>}
+
           {noAccess && <p className="workspace-empty">No sections are available. Ask the owner for access.</p>}
           {metricItems.length > 0 && <Metrics items={metricItems} access={access} />}
           {overview && access('earnings') && <IncomeChart data={data} period={overviewPeriod} />}
@@ -1209,6 +1258,12 @@ export default function Dashboard() {
         <ProjectDrawer project={drawerProject} data={data} access={access} onClose={() => setDrawer(null)} refresh={refresh} setStatus={setStatus}
           openEditor={openEditor} openLead={(reference) => setDrawer({ type: 'leads', id: reference })} />
 
+        <div className="toast-region" aria-live="polite">
+          {status && <p id="dashboard-status" role="status" key={status} data-tone={/saved|deleted|published|created|added|updated|signed/i.test(status) ? 'success' : 'error'}>
+            <Icon name={/saved|deleted|published|created|added|updated|signed/i.test(status) ? 'check' : 'close'} /><span>{status}</span>
+            <button type="button" aria-label="Dismiss" onClick={() => setStatus('')}><Icon name="close" /></button></p>}
+        </div>
+
         <nav className="workspace-app-nav" aria-label="Mobile dashboard">
           {['overview', 'leads', 'bookings', 'projects'].map((section) => navButton(section, section === 'overview' ? 'Home' : views[section]))}
           <button type="button" className={['offer', 'earnings', 'fund', 'costs'].includes(current) ? 'is-current' : undefined}
@@ -1216,19 +1271,22 @@ export default function Dashboard() {
         </nav>
 
         <Modal open={menuOpen} onClose={() => setMenuOpen(false)} className="workspace-menu" labelledBy="workspace-menu-title">
-          <div className="dialog-heading">
-            <h2 id="workspace-menu-title">Workspace</h2>
-            <button type="button" className="btn outline icon-only" aria-label="Close menu" onClick={() => setMenuOpen(false)}><Icon name="close" /></button>
+          <div className="menu-sheet-head">
+            <span className="user-avatar">{initials(data.actor.username)}</span>
+            <span className="menu-sheet-who"><strong id="workspace-menu-title">{data.actor.username}</strong><small>{data.actor.owner ? 'Owner' : 'Team member'} · Growbard</small></span>
+            <button type="button" className="btn ghost icon-only" aria-label="Close menu" onClick={() => setMenuOpen(false)}><Icon name="close" /></button>
           </div>
           <div className="workspace-menu-links">
+            {(access('offer') || access('earnings')) && <p className="workspace-menu-group">More pages</p>}
             {navButton('offer')}
             {navButton('earnings')}
             {(access('fund') || access('costs')) && <p className="workspace-menu-group">Finance</p>}
             {navButton('fund')}
             {navButton('costs')}
+            <p className="workspace-menu-group">Account</p>
             <button type="button" onClick={() => { setMenuOpen(false); setSettingsOpen(true); }}><Icon name="settings" />Settings</button>
             <a href="/offer"><Icon name="external" />View website</a>
-            <button type="button" onClick={logout}><Icon name="logout" />Sign out</button>
+            <button type="button" className="is-danger" onClick={logout}><Icon name="logout" />Sign out</button>
           </div>
         </Modal>
 
