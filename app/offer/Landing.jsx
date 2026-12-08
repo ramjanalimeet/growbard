@@ -23,6 +23,8 @@ const icons = {
   phone: <Svg><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" /></Svg>,
   user: <Svg><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></Svg>,
   check: <Svg><path d="m5 12.5 4.5 4.5L19 7.5" /></Svg>,
+  store: <Svg><path d="M3 9.5 4.5 4h15L21 9.5M3 9.5h18M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 12v8h14v-8M10 20v-5h4v5" /></Svg>,
+  msg: <Svg><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z" /></Svg>,
   web: <Svg><rect x="3" y="4.5" width="18" height="15" rx="2" /><path d="M3 9h18M7 6.8h.01M10 6.8h.01" /></Svg>,
 };
 
@@ -53,7 +55,6 @@ const memo = [
   { image: '/assets/google-business-profile.svg', label: 'Google Business Profile', note: 'সেটআপ ও ভেরিফিকেশনে সহায়তা', price: '৳৮,০০০' },
   { image: '/assets/google-search-console.svg', label: 'লোকাল SEO', note: '৳৮,০০০ × ৩ মাস', price: '৳২৪,০০০' },
 ];
-const freebies = ['ডোমেইন', 'হোস্টিং', 'সাপোর্ট'];
 
 const faqs = [
   ['কাজ শেষ হতে কত দিন লাগবে?', 'ব্যবসার তথ্য, ছবি ও পেজে কী রাখতে চান তা পাওয়ার পর ৩–১০ দিনের মধ্যে ওয়েবসাইট প্রস্তুত হবে। Google Business Profile ভেরিফিকেশনের সময় গুগলের পর্যালোচনার ওপর নির্ভর করে।'],
@@ -108,33 +109,34 @@ function Showcase() {
 
 function Memo() {
   return (
-    <aside className="lp-memo" aria-label="প্যাকেজের দামের মেমো">
-      <header className="lp-memo-head">
-        <span><small>Growbard</small><b>প্যাকেজ মেমো</b></span>
-        <span className="lp-memo-tag">বিশেষ অফার</span>
-      </header>
-      <ul className="lp-memo-lines">
-        {memo.map((line) => (
-          <li key={line.label}>
-            <span className="lp-memo-icon">{line.image ? <img className="offer-icon" src={line.image} width="20" height="20" alt="" /> : icons[line.icon]}</span>
-            <span className="lp-memo-item"><b>{line.label}</b><small>{line.note}</small></span>
-            <span className="lp-memo-price">{line.price}</span>
+    <div className="lp-memo-wrap">
+      <aside className="lp-memo" aria-label="প্যাকেজের দামের মেমো">
+        <header className="lp-memo-head">
+          <img src="/assets/growbard-logo.svg" width="200" height="40" alt="Growbard" />
+          <span className="lp-memo-title"><b>প্যাকেজ মেমো</b><small>সম্পূর্ণ অনলাইন প্যাকেজ</small></span>
+        </header>
+        <ul className="lp-memo-lines">
+          {memo.map((line) => (
+            <li key={line.label}>
+              <span className={'lp-memo-icon' + (line.image ? ' is-brand' : '')}>{line.image ? <img className="offer-icon" src={line.image} width="20" height="20" alt="" /> : icons[line.icon]}</span>
+              <span className="lp-memo-item"><b>{line.label}</b><small>{line.note}</small></span>
+              <span className="lp-memo-price">{line.price}</span>
+            </li>
+          ))}
+          <li className="is-free">
+            <span className="lp-memo-icon">{icons.check}</span>
+            <span className="lp-memo-item"><b>ডোমেইন, হোস্টিং ও সাপোর্ট</b><small>প্রথম ১ বছর</small></span>
+            <span className="lp-memo-price">ফ্রি</span>
           </li>
-        ))}
-        <li className="is-free">
-          <span className="lp-memo-icon">{icons.check}</span>
-          <span className="lp-memo-item"><b>ডোমেইন, হোস্টিং ও সাপোর্ট</b><small>প্রথম ১ বছর</small></span>
-          <span className="lp-memo-price">ফ্রি</span>
-        </li>
-      </ul>
-      <div className="lp-memo-cut" aria-hidden="true" />
-      <div className="lp-memo-total"><span>মোট মূল্য</span><s>৳৫২,০০০</s></div>
-      <div className="lp-memo-offer">
-        <span><small>অফার মূল্য</small><strong>৳২৪,৮০০</strong></span>
-        <span className="lp-memo-save">সাশ্রয়<b>৳২৭,২০০</b></span>
-      </div>
-      <p className="lp-memo-note">{icons.shield}সব কিছু সহ এককালীন মূল্য — কোনো লুকানো খরচ নেই</p>
-    </aside>
+        </ul>
+        <div className="lp-memo-total"><span>মোট মূল্য</span><s>৳৫২,০০০</s></div>
+        <div className="lp-memo-offer">
+          <span><small>অফার মূল্য</small><strong>৳২৪,৮০০</strong></span>
+          <span className="lp-memo-save">সাশ্রয়<b>৳২৭,২০০</b></span>
+        </div>
+        <p className="lp-memo-note">{icons.shield}সব কিছু সহ এককালীন মূল্য — কোনো লুকানো খরচ নেই</p>
+      </aside>
+    </div>
   );
 }
 
@@ -177,15 +179,15 @@ function OrderForm({ formRef }) {
           <p>আমাদের টিম শীঘ্রই আপনাকে কল করবে। আপনার রেফারেন্স:</p>
           <strong className="lp-ref">{done}</strong>
           <div className="lp-success-actions">
-            <a className="lp-btn lp-btn-wa" href={whatsapp + '?text=' + encodeURIComponent('আমার অর্ডার রেফারেন্স: ' + done)}><WaIcon />হোয়াটসঅ্যাপে জানান</a>
+            <a className="lp-btn lp-btn-green" href={whatsapp + '?text=' + encodeURIComponent('আমার অর্ডার রেফারেন্স: ' + done)}><WaIcon />হোয়াটসঅ্যাপে জানান</a>
             <button type="button" className="lp-btn lp-btn-ghost" onClick={() => setDone('')}>নতুন অর্ডার</button>
           </div>
         </div>
       ) : (
         <>
           <div className="lp-form-head">
-            <h3>অর্ডার করুন</h3>
-            <p className="lp-form-sub">শুধু নাম ও মোবাইল নম্বর দিন — আমরা কল করে বাকিটা জেনে নেব।</p>
+            <span className="lp-form-icon">{icons.phone}</span>
+            <span><h3>অর্ডার করুন</h3><p className="lp-form-sub">নাম ও নম্বর দিন — আমরা কল করে বাকিটা জেনে নেব।</p></span>
           </div>
           <div className="lp-fields">
             <label className="lp-field">
@@ -203,7 +205,7 @@ function OrderForm({ formRef }) {
             </label>
             <label className="lp-field is-wide">
               <span className="lp-label">ব্যবসার নাম <small>ঐচ্ছিক</small></span>
-              <input name="business" maxLength={120} placeholder="যেমন, প্রগতি ডেন্টাল কেয়ার" />
+              <span className="lp-input">{icons.store}<input name="business" maxLength={120} placeholder="যেমন, প্রগতি ডেন্টাল কেয়ার" /></span>
             </label>
             <label className="lp-field is-wide">
               <span className="lp-label">কিছু জানাতে চাইলে <small>ঐচ্ছিক</small></span>
@@ -214,11 +216,8 @@ function OrderForm({ formRef }) {
           <button className="lp-btn lp-btn-primary lp-submit" type="submit" disabled={busy}>
             {busy ? <><span className="lp-spin" aria-hidden="true" />পাঠানো হচ্ছে…</> : <>অর্ডার করুন — ৳২৪,৮০০ <i aria-hidden="true">→</i></>}
           </button>
-          <ul className="lp-form-trust">
-            <li>{icons.shield}কোনো অগ্রিম পেমেন্ট নয়</li>
-            <li>{icons.lock}তথ্য নিরাপদ</li>
-            <li>{icons.clock}দ্রুত কল ব্যাক</li>
-          </ul>
+          <p className="lp-form-note">{icons.shield}ফর্ম জমা দিতে কোনো পেমেন্ট লাগবে না</p>
+          <a className="lp-form-wa" href={whatsapp}><WaIcon />ফর্ম ছাড়াই হোয়াটসঅ্যাপে অর্ডার করুন</a>
         </>
       )}
     </form>
@@ -258,7 +257,7 @@ export default function Landing({ offer }) {
             <a href="#faq">প্রশ্ন</a>
           </nav>
           <div className="lp-nav-actions">
-            <a className="lp-btn lp-btn-icon" href={whatsapp} aria-label="হোয়াটসঅ্যাপে কথা বলুন"><WaIcon /></a>
+            <a className="lp-btn lp-btn-wa" href={whatsapp} aria-label="হোয়াটসঅ্যাপে কথা বলুন"><WaIcon /><span>হোয়াটসঅ্যাপ</span></a>
             <a className="lp-btn lp-btn-primary" href="#order">অর্ডার করুন</a>
           </div>
         </div>
@@ -268,18 +267,18 @@ export default function Landing({ offer }) {
         <section className="lp-hero">
           <div className="lp-wrap lp-hero-grid">
             <div className="lp-hero-copy">
-              <span className="lp-eyebrow"><i />লোকাল ব্যবসার জন্য সম্পূর্ণ অনলাইন প্যাকেজ</span>
-              <h1 id="offer-headline">{offer ? offer.headline : <>গ্রাহক গুগলে খুঁজলেই যেন পায় <em>আপনার ব্যবসা</em></>}</h1>
+              <span className="lp-eyebrow">লোকাল ব্যবসার জন্য সম্পূর্ণ অনলাইন প্যাকেজ</span>
+              <h1 id="offer-headline">{offer ? offer.headline : <>গ্রাহক গুগলে খুঁজলেই<br />যেন পায় <em>আপনার ব্যবসা</em></>}</h1>
               <p id="offer-description">{offer ? offer.description : 'প্রফেশনাল ওয়েবসাইট, গুগল বিজনেস প্রোফাইল আর লোকাল SEO — এক প্যাকেজে। কাজ করবে আমাদের টিম, আর ব্যবসা সামলাবেন আপনি।'}</p>
               <div className="lp-hero-actions" ref={heroActions}>
                 <a className="lp-btn lp-btn-primary lp-btn-lg" href="#order"><span id="offer-button">{offer ? offer.button : 'অর্ডার করুন'}</span> <i aria-hidden="true">→</i></a>
-                <a className="lp-btn lp-btn-wa lp-btn-lg" href={whatsapp}><WaIcon />হোয়াটসঅ্যাপে কথা বলুন</a>
+                <a className="lp-btn lp-btn-green lp-btn-lg" href={whatsapp}><WaIcon />হোয়াটসঅ্যাপে কথা বলুন</a>
               </div>
-              <ul className="lp-hero-trust">
-                <li>{icons.clock}৩–১০ দিনে প্রস্তুত</li>
-                <li>{icons.pages}আনলিমিটেড পেজ</li>
-                <li>{icons.shield}অর্ডারে অগ্রিম নেই</li>
-              </ul>
+              <ul className="lp-checks lp-hero-checks"><li>আনলিমিটেড পেজ</li><li>এক বছর ডোমেইন ও হোস্টিং</li><li>এক বছর সাপোর্ট</li><li>গুগল প্রোফাইল ও লোকাল SEO</li></ul>
+              <div className="lp-proof">
+                <div><span className="lp-proof-icon is-brand"><img className="offer-icon" src="/assets/google-maps.svg" width="24" height="24" alt="" /></span><span><b>গুগল সার্চ ও ম্যাপ</b><small>ব্যবসার তথ্য সেটআপ</small></span></div>
+                <div><span className="lp-proof-icon">{icons.clock}</span><span><b>৩–১০ দিনে প্রস্তুত</b><small>প্রয়োজনীয় তথ্য পাওয়ার পর</small></span></div>
+              </div>
             </div>
             <Showcase />
           </div>
@@ -294,14 +293,19 @@ export default function Landing({ offer }) {
           <div className="lp-services">
             {services.map((service) => (
               <article key={service.title} className="lp-service">
-                <span className="lp-service-icon">{service.image ? <img className="offer-icon" src={service.image} width="26" height="26" alt="" /> : service.icon}</span>
+                <span className={'lp-service-icon' + (service.image ? ' is-brand' : '')}>{service.image ? <img className="offer-icon" src={service.image} width="26" height="26" alt="" /> : service.icon}</span>
                 <h3>{service.title}</h3>
                 <p>{service.text}</p>
-                <ul>{service.points.map((point) => <li key={point}>{point}</li>)}</ul>
+                <ul className="lp-checks">{service.points.map((point) => <li key={point}>{point}</li>)}</ul>
               </article>
             ))}
           </div>
-          <p className="lp-free">সাথে প্রথম বছর ফ্রি: {freebies.map((item) => <span key={item}>{icons.check}{item}</span>)}</p>
+          <div className="lp-bonus">
+            <strong>প্রথম বছর সাথে সম্পূর্ণ ফ্রি</strong>
+            <span><Svg><circle cx="12" cy="12" r="9" /><ellipse cx="12" cy="12" rx="4" ry="9" /><path d="M3 12h18" /></Svg> ফ্রি ডোমেইন</span>
+            <span><Svg><rect x="3" y="4" width="18" height="7" rx="2" /><rect x="3" y="13" width="18" height="7" rx="2" /><path d="M7 7.5h.01M7 16.5h.01m4-9h6m-6 9h6" /></Svg> ফ্রি হোস্টিং</span>
+            <span><Svg><path d="M4 14v-3a8 8 0 0 1 16 0v3m0 3v1a2 2 0 0 1-2 2h-5" /><rect x="3" y="11" width="4" height="6" rx="1" /><rect x="17" y="11" width="4" height="6" rx="1" /></Svg> ফ্রি সাপোর্ট</span>
+          </div>
         </section>
 
         <section className="lp-order" id="order" ref={orderRef} tabIndex={-1}>
@@ -319,15 +323,9 @@ export default function Landing({ offer }) {
         </section>
 
         <section className="lp-section lp-wrap lp-faq" id="faq">
-          <div className="lp-faq-side">
-            <span className="lp-kicker">প্রশ্ন ও উত্তর</span>
-            <h2>যা জানতে চান</h2>
-            <p>আরও কিছু জানার থাকলে সরাসরি জিজ্ঞেস করুন।</p>
-            <a className="lp-btn lp-btn-wa" href={whatsapp}><WaIcon />হোয়াটসঅ্যাপে প্রশ্ন করুন</a>
-          </div>
-          <div className="lp-faq-list">
-            {faqs.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}
-          </div>
+          <div className="lp-head"><span className="lp-kicker">প্রশ্ন ও উত্তর</span><h2>সাধারণ প্রশ্ন</h2></div>
+          {faqs.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}
+          <p className="lp-faq-more">আরও প্রশ্ন আছে? <a href={whatsapp}><WaIcon />হোয়াটসঅ্যাপে জিজ্ঞেস করুন</a></p>
         </section>
       </main>
 
@@ -340,7 +338,7 @@ export default function Landing({ offer }) {
       </footer>
 
       <nav className="lp-sticky" aria-label="দ্রুত অর্ডার" data-show={sticky ? "true" : undefined} inert={!sticky}>
-        <a className="lp-btn lp-btn-wa" href={whatsapp}><WaIcon />হোয়াটসঅ্যাপ</a>
+        <a className="lp-btn lp-btn-green" href={whatsapp}><WaIcon />হোয়াটসঅ্যাপ</a>
         <a className="lp-btn lp-btn-primary" href="#order">অর্ডার করুন <i aria-hidden="true">→</i></a>
       </nav>
     </div>
