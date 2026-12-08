@@ -58,7 +58,7 @@ export const marketingCategories = Object.keys(costCategoryGroups[0][1]);
 export const categoryColor = { meta_ads: 'blue', google_ads: 'green', other_marketing: 'purple', software: 'gray', salary: 'orange', office: 'brown', general: 'default' };
 
 export const headers = {
-  leads: ['Client', 'Business', 'Status', 'Received', 'Project'],
+  leads: ['Client', 'Business', 'Status', 'Received', 'Project', 'Contact'],
   bookings: ['Subject', 'Status', 'Date and time', 'Actions'],
   projects: ['Project', 'Status', 'Billing', 'Due date', 'Value', 'Received', 'Progress'],
   earnings: ['Date', 'Project / Payment', 'Client', 'Type', 'Status', 'Note', 'Amount', 'Actions'],

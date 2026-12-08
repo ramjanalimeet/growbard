@@ -376,6 +376,21 @@ function OverviewPanels({ data, access }) {
 
 /* ---------- Records table ---------- */
 
+function waNumber(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  return digits.startsWith('880') ? digits : digits.startsWith('0') ? '88' + digits : digits;
+}
+
+function ContactLinks({ phone, name }) {
+  if (!phone) return '';
+  return (
+    <span className="contact-links">
+      <a className="contact-link is-call" href={'tel:' + phone} aria-label={'Call ' + name}><Icon name="phone" /><span>Call</span></a>
+      <a className="contact-link is-wa" href={'https://wa.me/' + waNumber(phone)} target="_blank" rel="noreferrer" aria-label={'WhatsApp ' + name}><Icon name="chat" /><span>WhatsApp</span></a>
+    </span>
+  );
+}
+
 export const defaultFilter = (view) => (view === 'leads' ? 'new' : 'all');
 
 function Records({ data, view, access, filter, setFilter, search, setSearch, period, setPeriod, openEditor, refresh, setStatus, onOpen }) {
@@ -406,6 +421,7 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
         access(view, true) ? <StageSelect key="s" view={view} row={row} onSaved={refresh} onError={setStatus} /> : <Badge key="s" view={view} status={row.status} />,
         dhakaTime.format(new Date(row.created)),
         project ? <span key="p" className="cell-link"><Icon name="folder" />{project.title}</span> : '',
+        <ContactLinks key="k" phone={row.phone} name={row.name} />,
       ];
     }
     if (view === 'bookings') {
@@ -495,7 +511,7 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
       <div className="workspace-toolbar">
         <div className="workspace-tabs" role="group" aria-label="Filter by status">
           {(view === 'leads' ? [...Object.entries(stages[view]), ['all', 'All']] : [['all', 'All'], ...Object.entries(stages[view])]).map(([key, label]) => (
-            <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>
+            <button key={key} type="button" aria-pressed={filter === key} onClick={(event) => { setFilter(key); event.currentTarget.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }}>
               {label}<span className="tab-count">{digits.format(key === 'all' ? rowsFor(data, view).length : rowsFor(data, view).filter((row) => row.status === key).length)}</span>
             </button>
           ))}
