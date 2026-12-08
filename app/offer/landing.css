@@ -220,7 +220,7 @@
     transform:translateY(110%);transition:transform .3s ease}
   .lp-sticky[data-show]{transform:none}
   .lp-sticky .lp-btn{min-height:46px;border-radius:999px}
-  .lp:has(.lp-sticky[data-show]) .lp-footer{padding-bottom:96px}
+  .lp:has(.lp-sticky[data-show]) .lp-faq{padding-bottom:110px}
 }
 @media(max-width:380px){.lp-hero-checks{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lp-proof{flex-direction:column;align-items:center}}
 @media(prefers-reduced-motion:reduce){.lp *{transition:none!important;animation:none!important}}
