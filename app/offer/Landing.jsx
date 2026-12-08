@@ -25,10 +25,64 @@ const faqs = [
   ['কাজ শেষ হতে কত দিন লাগবে?', 'ব্যবসার তথ্য, ছবি ও পেজে কী রাখতে চান তা পাওয়ার পর ৩–১০ দিনের মধ্যে ওয়েবসাইট প্রস্তুত হবে। Google Business Profile ভেরিফিকেশনের সময় গুগলের পর্যালোচনার ওপর নির্ভর করে।'],
   ['ওয়েবসাইটে কতগুলো পেজ রাখতে পারব?', 'পেজ ডিজাইনের নির্দিষ্ট সীমা নেই। আপনার ব্যবসার প্রয়োজন অনুযায়ী সেবা, পরিচিতি, গ্যালারি, যোগাযোগ বা অন্যান্য পেজের তালিকা ঠিক করে কাজ শুরু করব।'],
   ['ডোমেইন, হোস্টিং ও সাপোর্ট কতদিন থাকবে?', 'প্রথম বছরের ডোমেইন, হোস্টিং ও সাপোর্ট অন্তর্ভুক্ত। কাজ নিশ্চিত করার আগে পরের বছরের নবায়নের শর্ত জেনে নিতে পারবেন।'],
+  ['৳২৪,৮০০-এর মধ্যে কী কী আছে?', 'ওয়েবসাইট ডিজাইন, Google Business Profile সেটআপ, ৩ মাসের লোকাল SEO এবং প্রথম বছরের ডোমেইন, হোস্টিং ও সাপোর্ট — সব এই দামের মধ্যে। আলাদা করে নিলে এগুলোর দাম ৳৬৫,০০০।'],
   ['পেমেন্ট কীভাবে করব?', 'ফর্ম জমা দিতে পেমেন্ট লাগে না। আপনার প্রয়োজন নিয়ে কথা বলার পর পেমেন্টের সময় ও পদ্ধতি ঠিক করা হবে।'],
   ['আগে থেকেই Google Business Profile থাকলে কী হবে?', 'নতুন প্রোফাইল খোলার আগে বিদ্যমান প্রোফাইলটি দেখি। প্রয়োজন হলে ঠিকানা, সময়সূচি, সেবা ও যোগাযোগের তথ্য আপডেট করতে সহায়তা করি।'],
   ['গুগলে ১ নম্বরে আসার গ্যারান্টি আছে?', 'সার্চের শব্দ, গ্রাহকের অবস্থান ও অন্য ব্যবসার প্রতিযোগিতা ফলাফলে প্রভাব ফেলে। আমরা আপনার প্রোফাইল ও ওয়েবসাইটের তথ্য এমনভাবে সাজাই, যাতে গুগল আপনার সেবা ও এলাকা বুঝতে পারে।'],
 ];
+
+const memo = [
+  { label: 'ওয়েবসাইট ডিজাইন', note: 'আনলিমিটেড পেজ, মোবাইল-ফ্রেন্ডলি', price: '৳২৫,০০০' },
+  { label: 'Google Business Profile সেটআপ', note: 'প্রোফাইল তৈরি, ভেরিফিকেশনে সহায়তা', price: '৳১০,০০০' },
+  { label: 'লোকাল SEO (৩ মাস)', note: 'এলাকাভিত্তিক কিওয়ার্ড ও লিস্টিং', price: '৳৩০,০০০' },
+];
+const freebies = ['ডোমেইন (১ বছর)', 'হোস্টিং (১ বছর)', 'সাপোর্ট (১ বছর)'];
+const categories = ['হাসপাতাল / ক্লিনিক', 'ডেন্টাল', 'ইন্টেরিয়র', 'স্কিনকেয়ার / বিউটি', 'রেস্টুরেন্ট', 'দোকান / শোরুম', 'অন্যান্য'];
+const toLatin = (value) => value.replace(/[০-৯]/g, (digit) => String(digit.charCodeAt(0) - 2534)).replace(/[\s()-]/g, '');
+const validPhone = (value) => /^(?:\+?880|0)1[3-9]\d{8}$/.test(toLatin(value));
+
+function PriceMemo() {
+  return (
+    <section className="wrap section" id="pricing">
+      <div className="section-head">
+        <span className="pill">দাম কত?</span>
+        <h2>আলাদা করলে ৳৬৫,০০০ — <em>অফারে মাত্র ৳২৪,৮০০</em></h2>
+        <p>প্রতিটি সেবার আলাদা দাম নিচের মেমোতে দেওয়া আছে। একসাথে নিলে আপনি পাচ্ছেন পুরো প্যাকেজ, অনেক কম দামে।</p>
+      </div>
+      <div className="memo-wrap">
+        <article className="memo" aria-label="প্যাকেজের দামের মেমো">
+          <header className="memo-head">
+            <img src="/assets/growbard-logo.svg" width="200" height="40" alt="Growbard" />
+            <span><b>প্যাকেজ মেমো</b><small>সম্পূর্ণ অনলাইন প্যাকেজ</small></span>
+          </header>
+          <ul className="memo-lines">
+            {memo.map((line) => (
+              <li key={line.label}><span><b>{line.label}</b><small>{line.note}</small></span><s>{line.price}</s></li>
+            ))}
+            {freebies.map((item) => <li key={item} className="is-free"><span><b>{item}</b></span><strong>ফ্রি</strong></li>)}
+          </ul>
+          <div className="memo-total"><span>মোট মূল্য</span><span className="memo-stamp" aria-hidden="true">অফার</span><s>৳৬৫,০০০</s></div>
+          <div className="memo-offer">
+            <span><b>অফার মূল্য</b><small>এককালীন, সব কিছু সহ</small></span>
+            <strong>৳২৪,৮০০</strong>
+          </div>
+          <p className="memo-save"><Svg><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" /><circle cx="7.5" cy="7.5" r="1.5" /></Svg> আপনি সাশ্রয় করছেন <b>৳৪০,২০০ (৬২%)</b></p>
+        </article>
+        <div className="memo-side">
+          <h3>এই দামে যা নিশ্চিত</h3>
+          <ul className="checks">
+            <li>কোনো লুকানো খরচ নেই — মেমোর দামই চূড়ান্ত</li>
+            <li>ফর্ম জমা দিতে কোনো পেমেন্ট লাগে না</li>
+            <li>ডিজাইনে আপনার মতামত অনুযায়ী রিভিশন</li>
+            <li>প্রয়োজনীয় তথ্য পাওয়ার পর ৩–১০ দিনে ওয়েবসাইট</li>
+          </ul>
+          <a className="btn dark rounded full-button" href="#order">৳২৪,৮০০-তে অর্ডার করুন <i aria-hidden="true">→</i></a>
+          <a className="btn outline rounded full-button wa" href={whatsapp}><WaIcon />দাম নিয়ে প্রশ্ন? হোয়াটসঅ্যাপ করুন</a>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 function Showcase() {
   const [selected, setSelected] = useState(2);
@@ -72,12 +126,15 @@ function Showcase() {
 
 function OrderForm({ formRef }) {
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState('');
+  const [error, setError] = useState('');
+  const [done, setDone] = useState('');
+  const [phone, setPhone] = useState('');
+  const phoneOk = validPhone(phone);
   async function submit(event) {
     event.preventDefault();
     const form = event.currentTarget;
     setBusy(true);
-    setResult('আপনার অনুরোধ পাঠানো হচ্ছে…');
+    setError('');
     try {
       const response = await fetch('/api/orders', {
         method: 'POST',
@@ -87,26 +144,84 @@ function OrderForm({ formRef }) {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       form.reset();
-      setResult('আপনার অনুরোধ পেয়েছি। যোগাযোগের সময় এই রেফারেন্সটি ব্যবহার করতে পারেন: ' + data.reference + '।');
-    } catch (error) {
-      setResult(error.message === 'Failed to fetch' ? 'সংযোগে সমস্যা হয়েছে। আবার চেষ্টা করুন।' : error.message);
+      setPhone('');
+      setDone(data.reference);
+    } catch (problem) {
+      setError(problem.message === 'Failed to fetch' ? 'সংযোগে সমস্যা হয়েছে। আবার চেষ্টা করুন।' : problem.message || 'কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।');
     } finally {
       setBusy(false);
     }
   }
   return (
-    <form id="order-form" className="card form-card" ref={formRef} onSubmit={submit}>
-      <h3>অর্ডার ফর্ম</h3>
-      <p>নাম ও মোবাইল নম্বর দিন। আমরা কল করে বিস্তারিত জেনে কাজ শুরু করব।</p>
-      <div className="form-grid">
-        <label>আপনার নাম *<input name="name" required maxLength={100} autoComplete="name" placeholder="আপনার নাম লিখুন" /></label>
-        <label>মোবাইল বা হোয়াটসঅ্যাপ নম্বর *<input name="phone" type="tel" required maxLength={24} autoComplete="tel" placeholder="01XXXXXXXXX" /></label>
-        <label className="full">ব্যবসার নাম<input name="business" maxLength={120} placeholder="যেমন, প্রগতি ডেন্টাল কেয়ার" /></label>
-        <label className="full">কিছু জানাতে চাইলে লিখুন<textarea name="message" rows={3} maxLength={1000} placeholder="আপনার প্রশ্ন বা প্রয়োজন" /></label>
-      </div>
-      <button className="btn dark full-button" type="submit" disabled={busy}>অর্ডার করুন — ৳২৪,৫০০ <i aria-hidden="true">→</i></button>
-      <small className="form-note"><Svg><path d="M12 22s7-3.5 7-10V5l-7-3-7 3v7c0 6.5 7 10 7 10z" /><path d="m9 12 2 2 4-4" /></Svg> ফর্ম জমা দিতে কোনো পেমেন্ট লাগবে না।</small>
-      <p id="order-result" role="status">{result}</p>
+    <form id="order-form" className="card form-card" ref={formRef} onSubmit={submit} data-done={done ? 'true' : undefined}>
+      {done ? (
+        <div className="form-success" id="order-result" role="status">
+          <span className="form-success-icon"><Svg><path d="m5 12.5 4.5 4.5L19 7.5" /></Svg></span>
+          <h3>ধন্যবাদ! আপনার অনুরোধ পেয়েছি।</h3>
+          <p>আমাদের টিম শীঘ্রই আপনাকে কল করবে। যোগাযোগের সময় এই রেফারেন্সটি ব্যবহার করতে পারেন:</p>
+          <strong className="form-ref">{done}</strong>
+          <div className="form-success-actions">
+            <a className="btn green rounded wa" href={whatsapp + '?text=' + encodeURIComponent('আমার রেফারেন্স: ' + done)}><WaIcon />এখনই হোয়াটসঅ্যাপ করুন</a>
+            <button type="button" className="btn outline rounded" onClick={() => setDone('')}>আরেকটি অনুরোধ</button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="form-head">
+            <span className="form-head-badge">মাত্র ৩০ সেকেন্ড</span>
+            <h3>আপনার তথ্য দিন, বাকিটা আমরা করব</h3>
+            <p>শুধু নাম ও মোবাইল নম্বর দিলেই হবে। আমরা কল করে বিস্তারিত জেনে নেব।</p>
+          </div>
+          <div className="form-grid">
+            <label className="field">
+              <span className="field-label">আপনার নাম <i>*</i></span>
+              <span className="input-wrap">
+                <Svg><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></Svg>
+                <input name="name" required maxLength={100} autoComplete="name" placeholder="যেমন, রাকিব হাসান" />
+              </span>
+            </label>
+            <label className="field">
+              <span className="field-label">মোবাইল / হোয়াটসঅ্যাপ <i>*</i></span>
+              <span className="input-wrap" data-valid={phoneOk ? 'true' : undefined}>
+                <Svg><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" /></Svg>
+                <input name="phone" type="tel" inputMode="tel" required maxLength={24} autoComplete="tel" placeholder="01XXXXXXXXX"
+                  value={phone} onChange={(event) => setPhone(event.target.value)} aria-describedby="phone-hint" />
+                {phoneOk && <span className="input-ok" aria-hidden="true">✓</span>}
+              </span>
+              <small id="phone-hint" className="field-hint">{phoneOk ? 'নম্বরটি ঠিক আছে' : '১১ সংখ্যার বাংলাদেশি নম্বর'}</small>
+            </label>
+            <fieldset className="field full chip-field">
+              <legend className="field-label">ব্যবসার ধরন <small>(ঐচ্ছিক)</small></legend>
+              <div className="chips">
+                {categories.map((category) => (
+                  <label key={category} className="chip"><input type="radio" name="category" value={category} /><span>{category}</span></label>
+                ))}
+              </div>
+            </fieldset>
+            <label className="field">
+              <span className="field-label">ব্যবসার নাম <small>(ঐচ্ছিক)</small></span>
+              <input name="business" maxLength={120} placeholder="যেমন, প্রগতি ডেন্টাল কেয়ার" />
+            </label>
+            <label className="field">
+              <span className="field-label">এলাকা <small>(ঐচ্ছিক)</small></span>
+              <input name="area" maxLength={100} autoComplete="address-level2" placeholder="যেমন, মিরপুর, ঢাকা" />
+            </label>
+            <label className="field full">
+              <span className="field-label">কিছু জানাতে চাইলে <small>(ঐচ্ছিক)</small></span>
+              <textarea name="message" rows={2} maxLength={1000} placeholder="আপনার প্রশ্ন বা প্রয়োজন লিখুন" />
+            </label>
+          </div>
+          {error && <p className="form-error" id="order-result" role="alert">{error}</p>}
+          <button className="btn dark full-button form-submit" type="submit" disabled={busy}>
+            {busy ? <><span className="btn-spin" aria-hidden="true" />পাঠানো হচ্ছে…</> : <>অর্ডার করুন — ৳২৪,৮০০ <i aria-hidden="true">→</i></>}
+          </button>
+          <ul className="form-trust">
+            <li><Svg><path d="M12 22s7-3.5 7-10V5l-7-3-7 3v7c0 6.5 7 10 7 10z" /><path d="m9 12 2 2 4-4" /></Svg>কোনো অগ্রিম পেমেন্ট নয়</li>
+            <li><Svg><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></Svg>তথ্য নিরাপদ থাকবে</li>
+            <li><Svg><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></Svg>দ্রুত কল ব্যাক</li>
+          </ul>
+        </>
+      )}
     </form>
   );
 }
@@ -134,6 +249,11 @@ export default function Landing({ offer }) {
 
   return (
     <>
+      <a className="offer-bar" href="#pricing">
+        <span className="offer-bar-dot" aria-hidden="true" />
+        <span>সীমিত সময়ের অফার: <s>৳৬৫,০০০</s> এর প্যাকেজ এখন <b>৳২৪,৮০০</b></span>
+        <span className="offer-bar-link">দাম দেখুন <i aria-hidden="true">→</i></span>
+      </a>
       <header className="top"><div className="wrap nav">
         <a className="brand" href="/offer"><img src="/assets/growbard-logo.svg" width="200" height="40" alt="Growbard" /></a>
         <span className="nav-copy">ওয়েবসাইট + গুগল প্রোফাইল + লোকাল SEO</span>
@@ -151,6 +271,11 @@ export default function Landing({ offer }) {
             <div className="actions hero-actions" ref={heroActions}>
               <a className="btn dark rounded" href="#order"><span id="offer-button">{offer ? offer.button : 'অর্ডার করুন'}</span> <i aria-hidden="true">→</i></a>
               <a className="btn green rounded wa" href={whatsapp}><WaIcon />হোয়াটসঅ্যাপে কথা বলুন</a>
+            </div>
+            <div className="hero-price">
+              <span className="hero-price-old">আলাদা নিলে <s>৳৬৫,০০০</s></span>
+              <span className="hero-price-new"><small>অফার মূল্য</small><b>৳২৪,৮০০</b></span>
+              <span className="hero-price-save">সাশ্রয় ৳৪০,২০০</span>
             </div>
             <ul className="checks hero-checks"><li>আনলিমিটেড পেজ</li><li>এক বছর ডোমেইন ও হোস্টিং</li><li>এক বছর সাপোর্ট</li><li>গুগল প্রোফাইল ও লোকাল SEO</li></ul>
             <div className="proof">
@@ -195,6 +320,8 @@ export default function Landing({ offer }) {
           </div>
         </section>
 
+        <PriceMemo />
+
         <section className="section wrap">
           <div className="section-head"><span className="pill">কীভাবে কাজ করে</span><h2>৪টি সহজ ধাপে আপনার ব্যবসা অনলাইনে</h2></div>
           <ol className="steps">
@@ -207,19 +334,26 @@ export default function Landing({ offer }) {
 
         <section id="order" className="section order-section" tabIndex={-1}>
           <div className="wrap">
-            <div className="section-head"><span className="pill">শুরু করুন</span><h2>আপনার প্যাকেজ আজই অর্ডার করুন</h2><p>ফর্ম পূরণের পর আমাদের টিম আপনার সাথে যোগাযোগ করবে। চাইলে সরাসরি হোয়াটসঅ্যাপেও কথা বলতে পারেন।</p></div>
+            <div className="section-head"><span className="pill">শুরু করুন</span><h2>আপনার প্যাকেজ আজই <em>অর্ডার করুন</em></h2><p>ফর্ম পূরণের পর আমাদের টিম আপনাকে কল করবে। চাইলে সরাসরি হোয়াটসঅ্যাপেও কথা বলতে পারেন।</p></div>
             <div className="order-grid">
               <OrderForm formRef={formRef} />
-              <aside>
-                <div className="card whatsapp-card">
-                  <h3>হোয়াটসঅ্যাপে সরাসরি কথা বলুন</h3>
-                  <p>প্রশ্ন আছে? আপনার ব্যবসার নাম বা পছন্দের ওয়েবসাইটের লিংক পাঠান।</p>
-                  <a className="btn full-button" href={whatsapp}><WaIcon />মেসেজ পাঠান</a>
-                </div>
+              <aside className="order-aside">
                 <div className="card summary">
-                  <h3>সম্পূর্ণ প্যাকেজ <strong>৳২৪,৫০০</strong></h3>
-                  <ul className="checks"><li>আনলিমিটেড পেজের কাস্টম ওয়েবসাইট</li><li>Google Business Profile ও লোকাল SEO</li><li>এক বছরের ডোমেইন, হোস্টিং ও সাপোর্ট</li></ul>
+                  <span className="summary-tag">অফার প্যাকেজ</span>
+                  <div className="summary-price"><strong>৳২৪,৮০০</strong><s>৳৬৫,০০০</s></div>
+                  <p className="summary-save">আপনি সাশ্রয় করছেন ৳৪০,২০০</p>
+                  <ul className="checks"><li>আনলিমিটেড পেজের কাস্টম ওয়েবসাইট</li><li>Google Business Profile সেটআপ</li><li>৩ মাস লোকাল SEO</li><li>১ বছর ডোমেইন, হোস্টিং ও সাপোর্ট</li></ul>
                 </div>
+                <div className="card whatsapp-card">
+                  <h3>ফর্ম পূরণ করতে চান না?</h3>
+                  <p>সরাসরি হোয়াটসঅ্যাপে মেসেজ দিন — ব্যবসার নাম বা পছন্দের ওয়েবসাইটের লিংক পাঠান।</p>
+                  <a className="btn full-button" href={whatsapp}><WaIcon />হোয়াটসঅ্যাপে মেসেজ</a>
+                </div>
+                <ol className="next-steps">
+                  <li><b>১</b><span>ফর্ম জমার পর আমরা কল করব</span></li>
+                  <li><b>২</b><span>প্রয়োজন বুঝে কাজের তালিকা ঠিক করব</span></li>
+                  <li><b>৩</b><span>৩–১০ দিনে ওয়েবসাইট প্রস্তুত</span></li>
+                </ol>
               </aside>
             </div>
           </div>
@@ -232,6 +366,7 @@ export default function Landing({ offer }) {
 
         <section className="wrap closing">
           <h2>গ্রাহক আজও আপনাকে খুঁজছে<br /><em>অনলাইনে চলে আসুন</em></h2>
+          <p className="closing-price"><s>৳৬৫,০০০</s> <b>৳২৪,৮০০</b> · ওয়েবসাইট + Google Business Profile + লোকাল SEO</p>
           <div className="actions closing-actions">
             <a href="#order" className="btn rounded">অর্ডার করুন <i aria-hidden="true">→</i></a>
             <a href={whatsapp} className="btn green rounded"><WaIcon />হোয়াটসঅ্যাপে কথা বলুন</a>
@@ -241,10 +376,10 @@ export default function Landing({ offer }) {
       <footer className="wrap footer"><a className="brand" href="/offer"><img src="/assets/growbard-logo.svg" width="200" height="40" alt="Growbard" /></a><span>© ২০২৬ Growbard</span></footer>
       <nav className="sticky-offer" aria-label="অফারের দ্রুত লিংক" hidden={!sticky}>
         <div className="wrap sticky-offer-inner">
-          <p className="sticky-offer-copy"><strong>৩–১০ দিনে ওয়েবসাইট প্রস্তুত</strong><small>প্রয়োজনীয় তথ্য পাওয়ার পর</small></p>
+          <p className="sticky-offer-copy"><strong>৳২৪,৮০০ <s>৳৬৫,০০০</s></strong><small>ওয়েবসাইট + গুগল প্রোফাইল + লোকাল SEO</small></p>
           <div className="sticky-offer-actions">
             <a className="btn green" href={whatsapp}><WaIcon />হোয়াটসঅ্যাপ</a>
-            <a className="btn dark" href="#order">অর্ডার করুন <i aria-hidden="true">→</i></a>
+            <a className="btn dark" href="#order">৳২৪,৮০০-তে অর্ডার <i aria-hidden="true">→</i></a>
           </div>
         </div>
       </nav>
