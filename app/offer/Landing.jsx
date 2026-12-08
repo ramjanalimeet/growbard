@@ -94,8 +94,7 @@ function Showcase() {
 
 function Memo() {
   return (
-    <div className="lp-memo-wrap">
-      <aside className="lp-memo" aria-label="প্যাকেজের দামের মেমো">
+    <aside className="lp-memo" aria-label="প্যাকেজের দামের মেমো">
         <header className="lp-memo-head">
           <img src="/assets/growbard-logo.svg" width="200" height="40" alt="Growbard" />
           <span className="lp-memo-title"><b>প্যাকেজ মেমো</b><small>সম্পূর্ণ অনলাইন প্যাকেজ</small></span>
@@ -122,8 +121,7 @@ function Memo() {
           <span className="lp-memo-badge">{icons.check}বিশেষ অফার</span>
         </div>
         <p className="lp-memo-note">{icons.shield}সব কিছু সহ এককালীন মূল্য — কোনো লুকানো খরচ নেই</p>
-      </aside>
-    </div>
+    </aside>
   );
 }
 
@@ -239,12 +237,12 @@ export default function Landing({ offer }) {
         <div className="lp-wrap lp-nav">
           <a className="lp-brand" href="/offer"><img src="/assets/growbard-logo.svg" width="200" height="40" alt="Growbard" /></a>
           <nav className="lp-links" aria-label="পেজের অংশ">
-            <a href="#order">দাম ও অর্ডার</a>
+            <a href="#order-form">দাম ও অর্ডার</a>
             <a href="#faq">প্রশ্ন</a>
           </nav>
           <div className="lp-nav-actions">
             <a className="lp-btn lp-btn-wa" href={whatsapp} aria-label="হোয়াটসঅ্যাপে কথা বলুন"><WaIcon /><span>হোয়াটসঅ্যাপ</span></a>
-            <a className="lp-btn lp-btn-primary" href="#order">অর্ডার করুন</a>
+            <a className="lp-btn lp-btn-primary" href="#order-form">অর্ডার করুন</a>
           </div>
         </div>
       </header>
@@ -257,7 +255,7 @@ export default function Landing({ offer }) {
               <h1 id="offer-headline">{offer ? offer.headline : <>গ্রাহক গুগলে খুঁজলেই<br />যেন পায় <em>আপনার ব্যবসা</em></>}</h1>
               <p id="offer-description">{offer ? offer.description : 'প্রফেশনাল ওয়েবসাইট, গুগল বিজনেস প্রোফাইল আর লোকাল SEO — এক প্যাকেজে। কাজ করবে আমাদের টিম, আর ব্যবসা সামলাবেন আপনি।'}</p>
               <div className="lp-hero-actions" ref={heroActions}>
-                <a className="lp-btn lp-btn-primary lp-btn-lg" href="#order"><span id="offer-button">{offer ? offer.button : 'অর্ডার করুন'}</span> <i aria-hidden="true">→</i></a>
+                <a className="lp-btn lp-btn-primary lp-btn-lg" href="#order-form"><span id="offer-button">{offer ? offer.button : 'অর্ডার করুন'}</span> <i aria-hidden="true">→</i></a>
                 <a className="lp-btn lp-btn-green lp-btn-lg" href={whatsapp}><WaIcon />হোয়াটসঅ্যাপে কথা বলুন</a>
               </div>
               <ul className="lp-checks lp-hero-checks"><li>আনলিমিটেড পেজ</li><li>এক বছর ডোমেইন ও হোস্টিং</li><li>এক বছর সাপোর্ট</li><li>গুগল প্রোফাইল ও লোকাল SEO</li></ul>
@@ -278,6 +276,8 @@ export default function Landing({ offer }) {
               <p>মেমোতে দেখুন কী কী পাচ্ছেন, তারপর শুধু নাম ও নম্বর দিয়ে অর্ডার করুন।</p>
             </div>
             <div className="lp-checkout">
+              <span className="lp-notch is-top" aria-hidden="true" />
+              <span className="lp-notch is-bottom" aria-hidden="true" />
               <Memo />
               <OrderForm formRef={formRef} />
             </div>
@@ -301,7 +301,7 @@ export default function Landing({ offer }) {
 
       <nav className="lp-sticky" aria-label="দ্রুত অর্ডার" data-show={sticky ? "true" : undefined} inert={!sticky}>
         <a className="lp-btn lp-btn-green" href={whatsapp}><WaIcon />হোয়াটসঅ্যাপ</a>
-        <a className="lp-btn lp-btn-primary" href="#order">অর্ডার করুন <i aria-hidden="true">→</i></a>
+        <a className="lp-btn lp-btn-primary" href="#order-form">অর্ডার করুন <i aria-hidden="true">→</i></a>
       </nav>
     </div>
   );
