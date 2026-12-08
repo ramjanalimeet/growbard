@@ -197,7 +197,7 @@ const headers = {
 
 function tableView() {
   if (current === 'overview') return 'leads';
-  return current === 'fund' ? 'costs' : current;
+  return current;
 }
 
 function renderTable() {
@@ -229,7 +229,7 @@ function renderTable() {
         render();
         $('#record-search').focus();
       }));
-    } else if (current !== 'fund' && titles[view]) {
+    } else if (titles[view]) {
       empty.append(action('New ' + titles[view], () => openEditor(view), 'plus'));
     }
     list.replaceChildren(empty);
@@ -238,7 +238,7 @@ function renderTable() {
   const table = el('table');
   table.setAttribute('role', 'table');
   const header = table.createTHead().insertRow();
-  const labels = current === 'fund' ? headers[view].slice(0, -1) : headers[view];
+  const labels = headers[view];
   const moneyColumn = (label) => ['Amount','Monthly recurring','Received'].includes(label) && view !== 'leads';
   labels.forEach((label) => {
     const th = el('th', label);
@@ -381,10 +381,10 @@ function render() {
   }
   $('#breadcrumb').textContent = 'Growbard / ' + views[current];
   $('#view-title').textContent = views[current];
-  $('#view-icon').replaceChildren(makeIcon(viewIcons[current]));
   const add = $('#new-record');
   const addView = current;
   add.hidden = !titles[addView];
+  $('.workspace-heading').hidden = add.hidden;
   add.querySelector('span').textContent = fund ? 'Add fund' : titles[addView] ? 'New ' + titles[addView] : '';
   add.onclick = () => openEditor(addView);
   for (const item of document.querySelectorAll('[data-view]')) {
@@ -392,11 +392,10 @@ function render() {
     else item.removeAttribute('aria-current');
   }
   $('#mobile-more').classList.toggle('is-current', ['offer','earnings','fund','costs'].includes(current));
-  $('#records').hidden = offer;
+  $('#records').hidden = offer || fund;
   $('#offer-editor').hidden = !offer;
   $('#metrics').hidden = !showMetrics;
   $('#metrics').classList.toggle('fund-metrics', fund);
-  $('#fund-costs-heading').hidden = !fund;
   $('#fund-history').hidden = !fund;
   if (fund) renderDeposits();
   if (offer) {
@@ -418,6 +417,7 @@ function render() {
       return card;
     }));
   }
+  if (fund) return;
   const tabs = $('#list-tabs');
   if (overview) {
     const all = el('a', 'View all leads', 'records-link');
