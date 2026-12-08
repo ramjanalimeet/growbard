@@ -14,4 +14,4 @@ async function handler(request) {
   });
 }
 
-export { handler as GET, handler as POST, handler as PATCH, handler as DELETE };
+export { handler as GET, handler as POST, handler as PATCH, handler as PUT, handler as DELETE };

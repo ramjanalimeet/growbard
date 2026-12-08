@@ -49,13 +49,13 @@ export const routes = { fund: 'fund-deposits', bookings: 'meetings', projects: '
 export const billingLabels = { one_time: 'One-time', monthly: 'Monthly' };
 
 export const headers = {
-  leads: ['Client', 'Business', 'Status', 'Received', 'Message / Reference', 'Actions'],
+  leads: ['Client', 'Business', 'Status', 'Received', 'Project'],
   bookings: ['Subject', 'Status', 'Date and time', 'Actions'],
-  projects: ['Project', 'Client', 'Status', 'Type', 'Start date', 'End / due date', 'Monthly recurring', 'Received', 'Actions'],
+  projects: ['Project', 'Status', 'Billing', 'Due date', 'Value', 'Received', 'Progress'],
   earnings: ['Date', 'Project / Payment', 'Client', 'Type', 'Status', 'Note', 'Amount', 'Actions'],
   costs: ['Description', 'Amount', 'Status', 'Date', 'Project', 'Notes', 'Actions'],
 };
-export const moneyHeaders = ['Amount', 'Monthly recurring', 'Received'];
+export const moneyHeaders = ['Amount', 'Monthly recurring', 'Received', 'Value'];
 
 export const userSections = {
   leads: 'Leads', bookings: 'Bookings', projects: 'Projects', earnings: 'Earnings',
@@ -134,7 +134,7 @@ const statusColors = {
 export const statusColor = (status) => statusColors[status] || 'gray';
 
 const headerKinds = {
-  Status: 'select', Type: 'select', Received: 'date', 'Date and time': 'date', 'Start date': 'date', 'End / due date': 'date', Date: 'date',
+  Status: 'select', Type: 'select', Billing: 'select', 'Due date': 'date', Value: 'number', Progress: 'number', Received: 'date', 'Date and time': 'date', 'Start date': 'date', 'End / due date': 'date', Date: 'date',
   Amount: 'number', 'Monthly recurring': 'number', Client: 'person', Project: 'relation', 'Project / Payment': 'relation',
 };
 export const headerKind = (label, index) => index === 0 ? 'title' : headerKinds[label] || 'text';
