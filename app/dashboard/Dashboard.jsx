@@ -495,7 +495,7 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
       <div className="workspace-toolbar">
         <div className="workspace-tabs" role="group" aria-label="Filter by status">
           {(view === 'leads' ? [...Object.entries(stages[view]), ['all', 'All']] : [['all', 'All'], ...Object.entries(stages[view])]).map(([key, label]) => (
-            <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>
+            <button key={key} type="button" aria-pressed={filter === key} onClick={(event) => { setFilter(key); event.currentTarget.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }}>
               {label}<span className="tab-count">{digits.format(key === 'all' ? rowsFor(data, view).length : rowsFor(data, view).filter((row) => row.status === key).length)}</span>
             </button>
           ))}
