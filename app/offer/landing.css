@@ -316,9 +316,6 @@
 .lp-memo{-webkit-mask:none;mask:none;border-radius:28px 0 0 28px;padding:32px 30px;background:linear-gradient(180deg,#f6fbf2,#fbfdf9 60%,#fff);border-right:2px dashed #dfe8da}
 .lp-memo:before{display:none}
 .lp-checkout>.lp-form{border:0;border-radius:0 28px 28px 0;box-shadow:none;padding:32px 34px;background:#fff;align-self:start}
-.lp-checkout .lp-notch{position:absolute;z-index:2;width:26px;height:26px;border-radius:50%;background:#f4f9f0;border:1px solid #dde8d6;left:calc(47.5% - 13px)}
-.lp-checkout .lp-notch.is-top{top:-14px;clip-path:inset(13px 0 0 0)}
-.lp-checkout .lp-notch.is-bottom{bottom:-14px;clip-path:inset(0 0 13px 0)}
 .lp-form{scroll-margin-top:84px}
 /* smaller check chips */
 .lp-memo-points{gap:5px;margin-top:7px}
@@ -328,8 +325,7 @@
   .lp-checkout{max-width:600px}
   .lp-memo{border-right:0;border-bottom:2px dashed #dfe8da;border-radius:28px 28px 0 0}
   .lp-checkout>.lp-form{border-radius:0 0 28px 28px;position:static}
-  .lp-checkout .lp-notch{display:none}
-}
+  }
 @media(max-width:640px){
   .lp-checkout,.lp-checkout:before{border-radius:22px 22px 22px 22px}
   .lp-checkout:before{border-radius:22px 22px 0 0;height:5px}
@@ -343,3 +339,20 @@
   .lp-memo-points span,.lp-memo-lines .is-free .lp-memo-points span{padding:0;border:0;background:none;color:var(--muted);font-size:12px;font-weight:500;gap:4px}
   .lp-memo-points span:before{font-size:10.5px}
 }
+
+/* unified card + arrow to the form */
+.lp-memo{background:#fff;border-right:1px solid #e9efe6}
+.lp-flow{position:absolute;z-index:3;left:47.5%;top:50%;display:grid;place-items:center;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;color:#fff;
+  background:linear-gradient(140deg,#57b215,#2a7008);box-shadow:0 0 0 7px #fff,0 0 0 8px #e3eedb,0 12px 24px #3c941255;animation:lp-nudge-x 1.6s ease-in-out infinite}
+.lp-flow .offer-icon{width:24px;height:24px;stroke-width:2.4}
+.lp-flow:before{content:'';position:absolute;inset:-8px;border-radius:50%;border:2px solid #57b215;opacity:0;animation:lp-ping 1.6s ease-out infinite}
+@keyframes lp-nudge-x{50%{transform:translateX(6px)}}
+@keyframes lp-nudge-y{50%{transform:translateY(6px)}}
+@keyframes lp-ping{0%{opacity:.5;transform:scale(.85)}100%{opacity:0;transform:scale(1.35)}}
+@media(max-width:980px){
+  .lp-memo{border-right:0;border-bottom:1px solid #e9efe6}
+  .lp-flow{position:relative;left:auto;top:auto;justify-self:center;margin:-26px 0;animation-name:lp-nudge-y}
+  .lp-flow .offer-icon{transform:rotate(90deg)}
+}
+@media(prefers-reduced-motion:reduce){.lp-flow,.lp-flow:before{animation:none}}
+@media(max-width:980px){.lp-checkout>.lp-form{padding-top:46px}.lp-memo{padding-bottom:34px}}

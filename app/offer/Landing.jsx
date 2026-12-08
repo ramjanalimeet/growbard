@@ -276,9 +276,8 @@ export default function Landing({ offer }) {
               <p>মেমোতে দেখুন কী কী পাচ্ছেন, তারপর শুধু নাম ও নম্বর দিয়ে অর্ডার করুন।</p>
             </div>
             <div className="lp-checkout">
-              <span className="lp-notch is-top" aria-hidden="true" />
-              <span className="lp-notch is-bottom" aria-hidden="true" />
               <Memo />
+              <a className="lp-flow" href="#order-form" aria-label="অর্ডার ফর্মে যান"><Svg><path d="M5 12h14M13 6l6 6-6 6" /></Svg></a>
               <OrderForm formRef={formRef} />
             </div>
           </div>
