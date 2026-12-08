@@ -9,6 +9,7 @@ async function handler(request) {
   return handleApi(request, {
     db: env.DB,
     password: env.DASHBOARD_PASSWORD,
+    ownerUsername: env.DASHBOARD_OWNER_USERNAME,
     address: request.headers.get('CF-Connecting-IP') || 'local',
     secure: url.protocol === 'https:',
   });

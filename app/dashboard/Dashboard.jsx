@@ -73,7 +73,7 @@ function LoginView({ onSignedIn }) {
           </div>
           <label>Username
             <span className="login-input"><Icon name="user" />
-              <input name="username" maxLength={32} autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="owner" autoFocus /></span>
+              <input name="username" maxLength={254} autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="Username or email" autoFocus /></span>
           </label>
           <label>Password
             <span className="login-input"><Icon name="lock" />
