@@ -49,12 +49,11 @@ const services = [
 ];
 
 const memo = [
-  { label: 'ওয়েবসাইট ডিজাইন', price: '৳২৫,০০০' },
-  { label: 'Google Business Profile সেটআপ', price: '৳১০,০০০' },
-  { label: 'লোকাল SEO (৩ মাস)', price: '৳৩০,০০০' },
+  { icon: 'web', label: 'ওয়েবসাইট ডিজাইন', note: 'আনলিমিটেড পেজ, মোবাইল-ফ্রেন্ডলি', price: '৳২০,০০০' },
+  { image: '/assets/google-business-profile.svg', label: 'Google Business Profile', note: 'সেটআপ ও ভেরিফিকেশনে সহায়তা', price: '৳৮,০০০' },
+  { image: '/assets/google-search-console.svg', label: 'লোকাল SEO', note: '৳৮,০০০ × ৩ মাস', price: '৳২৪,০০০' },
 ];
 const freebies = ['ডোমেইন', 'হোস্টিং', 'সাপোর্ট'];
-const categories = ['হাসপাতাল / ক্লিনিক', 'ডেন্টাল', 'ইন্টেরিয়র', 'বিউটি / স্কিনকেয়ার', 'রেস্টুরেন্ট', 'দোকান / শোরুম', 'অন্যান্য'];
 
 const faqs = [
   ['কাজ শেষ হতে কত দিন লাগবে?', 'ব্যবসার তথ্য, ছবি ও পেজে কী রাখতে চান তা পাওয়ার পর ৩–১০ দিনের মধ্যে ওয়েবসাইট প্রস্তুত হবে। Google Business Profile ভেরিফিকেশনের সময় গুগলের পর্যালোচনার ওপর নির্ভর করে।'],
@@ -109,22 +108,33 @@ function Showcase() {
 
 function Memo() {
   return (
-    <article className="lp-memo" aria-label="প্যাকেজের দামের মেমো">
+    <aside className="lp-memo" aria-label="প্যাকেজের দামের মেমো">
       <header className="lp-memo-head">
-        <span><b>প্যাকেজ মেমো</b><small>Growbard · সম্পূর্ণ অনলাইন প্যাকেজ</small></span>
-        <span className="lp-memo-tag">অফার</span>
+        <span><small>Growbard</small><b>প্যাকেজ মেমো</b></span>
+        <span className="lp-memo-tag">বিশেষ অফার</span>
       </header>
       <ul className="lp-memo-lines">
-        {memo.map((line) => <li key={line.label}><span>{line.label}</span><b>{line.price}</b></li>)}
-        <li className="is-free"><span>{freebies.join(', ')} (১ বছর)</span><b>ফ্রি</b></li>
+        {memo.map((line) => (
+          <li key={line.label}>
+            <span className="lp-memo-icon">{line.image ? <img className="offer-icon" src={line.image} width="20" height="20" alt="" /> : icons[line.icon]}</span>
+            <span className="lp-memo-item"><b>{line.label}</b><small>{line.note}</small></span>
+            <span className="lp-memo-price">{line.price}</span>
+          </li>
+        ))}
+        <li className="is-free">
+          <span className="lp-memo-icon">{icons.check}</span>
+          <span className="lp-memo-item"><b>ডোমেইন, হোস্টিং ও সাপোর্ট</b><small>প্রথম ১ বছর</small></span>
+          <span className="lp-memo-price">ফ্রি</span>
+        </li>
       </ul>
-      <div className="lp-memo-total"><span>আলাদা করে নিলে মোট</span><s>৳৬৫,০০০</s></div>
+      <div className="lp-memo-cut" aria-hidden="true" />
+      <div className="lp-memo-total"><span>মোট মূল্য</span><s>৳৫২,০০০</s></div>
       <div className="lp-memo-offer">
-        <span><b>অফার মূল্য</b><small>সব কিছু সহ, এককালীন</small></span>
-        <strong>৳২৪,৮০০</strong>
+        <span><small>অফার মূল্য</small><strong>৳২৪,৮০০</strong></span>
+        <span className="lp-memo-save">সাশ্রয়<b>৳২৭,২০০</b></span>
       </div>
-      <p className="lp-memo-save">আপনি সাশ্রয় করছেন <b>৳৪০,২০০</b></p>
-    </article>
+      <p className="lp-memo-note">{icons.shield}সব কিছু সহ এককালীন মূল্য — কোনো লুকানো খরচ নেই</p>
+    </aside>
   );
 }
 
@@ -173,12 +183,10 @@ function OrderForm({ formRef }) {
         </div>
       ) : (
         <>
-          <div className="lp-form-price">
-            <span><small>অফার মূল্য</small><strong>৳২৪,৮০০</strong></span>
-            <s>৳৬৫,০০০</s>
+          <div className="lp-form-head">
+            <h3>অর্ডার করুন</h3>
+            <p className="lp-form-sub">শুধু নাম ও মোবাইল নম্বর দিন — আমরা কল করে বাকিটা জেনে নেব।</p>
           </div>
-          <h3>অর্ডার করুন</h3>
-          <p className="lp-form-sub">শুধু নাম ও মোবাইল নম্বর দিন — আমরা কল করে বাকিটা জেনে নেব।</p>
           <div className="lp-fields">
             <label className="lp-field">
               <span className="lp-label">আপনার নাম</span>
@@ -193,30 +201,18 @@ function OrderForm({ formRef }) {
                 {phoneOk && <span className="lp-input-ok" aria-label="নম্বর ঠিক আছে">✓</span>}
               </span>
             </label>
-            <fieldset className="lp-field is-wide">
-              <legend className="lp-label">ব্যবসার ধরন <small>ঐচ্ছিক</small></legend>
-              <div className="lp-chips">
-                {categories.map((category) => (
-                  <label key={category} className="lp-chip"><input type="radio" name="category" value={category} /><span>{category}</span></label>
-                ))}
-              </div>
-            </fieldset>
-            <label className="lp-field">
+            <label className="lp-field is-wide">
               <span className="lp-label">ব্যবসার নাম <small>ঐচ্ছিক</small></span>
               <input name="business" maxLength={120} placeholder="যেমন, প্রগতি ডেন্টাল কেয়ার" />
             </label>
-            <label className="lp-field">
-              <span className="lp-label">এলাকা <small>ঐচ্ছিক</small></span>
-              <input name="area" maxLength={100} autoComplete="address-level2" placeholder="যেমন, মিরপুর, ঢাকা" />
-            </label>
             <label className="lp-field is-wide">
               <span className="lp-label">কিছু জানাতে চাইলে <small>ঐচ্ছিক</small></span>
-              <textarea name="message" rows={2} maxLength={1000} placeholder="আপনার প্রশ্ন বা প্রয়োজন" />
+              <textarea name="message" rows={2} maxLength={1000} placeholder="যেমন, কোন এলাকায় ব্যবসা বা কী ধরনের ওয়েবসাইট চান" />
             </label>
           </div>
           {error && <p className="lp-error" id="order-result" role="alert">{error}</p>}
           <button className="lp-btn lp-btn-primary lp-submit" type="submit" disabled={busy}>
-            {busy ? <><span className="lp-spin" aria-hidden="true" />পাঠানো হচ্ছে…</> : <>অর্ডার নিশ্চিত করুন <i aria-hidden="true">→</i></>}
+            {busy ? <><span className="lp-spin" aria-hidden="true" />পাঠানো হচ্ছে…</> : <>অর্ডার করুন — ৳২৪,৮০০ <i aria-hidden="true">→</i></>}
           </button>
           <ul className="lp-form-trust">
             <li>{icons.shield}কোনো অগ্রিম পেমেন্ট নয়</li>
@@ -313,9 +309,9 @@ export default function Landing({ offer }) {
             <div className="lp-head">
               <span className="lp-kicker">দাম ও অর্ডার</span>
               <h2>পুরো প্যাকেজ, <em>বিশেষ অফার মূল্যে</em></h2>
-              <p>মেমোতে প্রতিটি সেবার দাম দেখুন, তারপর নাম ও নম্বর দিয়ে অর্ডার করুন।</p>
+              <p>মেমোতে প্রতিটি সেবার দাম দেখুন, তারপর শুধু নাম ও নম্বর দিয়ে অর্ডার করুন।</p>
             </div>
-            <div className="lp-order-grid">
+            <div className="lp-checkout">
               <Memo />
               <OrderForm formRef={formRef} />
             </div>
