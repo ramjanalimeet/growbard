@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from './Icon';
+import { ActionButton, Badge, Detail, Modal, StageSelect } from './ui';
+import { LeadDrawer, ProjectDrawer } from './Drawers';
 import {
   api, billingLabels, canAccess, cents, clockTime, datePart, dateLabel, dhakaNow, dhakaTime, digits, emptyCopy,
   fieldsByView, formatMoney, headerKind, headers, initials, ledgerFields, pageEmoji, statusColor, ledgerTotal, monthLabel, moneyHeaders, navGroups,
@@ -18,69 +20,6 @@ function hashView() {
 
 function go(view) {
   if (location.hash.slice(1) !== view) location.hash = view;
-}
-
-/* ---------- Small building blocks ---------- */
-
-function Modal({ open, onClose, className, labelledBy, children }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
-  return (
-    <dialog ref={ref} className={className} aria-labelledby={labelledBy} onClose={onClose}>
-      {open ? children : null}
-    </dialog>
-  );
-}
-
-function ActionButton({ label, icon, onAction, onError, className = 'btn outline' }) {
-  const [busy, setBusy] = useState(false);
-  return (
-    <button type="button" className={className} disabled={busy} onClick={async () => {
-      setBusy(true);
-      try { await onAction(); }
-      catch (error) { onError?.(error.message); }
-      finally { setBusy(false); }
-    }}>
-      {icon && <Icon name={icon} />}{label}
-    </button>
-  );
-}
-
-function Badge({ view, status }) {
-  return <span className="workspace-chip" data-color={statusColor(status)}>{stages[view][status] || status}</span>;
-}
-
-function Detail({ label, caption }) {
-  return <div>{label}{caption ? <small>{caption}</small> : null}</div>;
-}
-
-function StageSelect({ view, row, onSaved, onError }) {
-  const [value, setValue] = useState(row.status);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => setValue(row.status), [row.status]);
-  return (
-    <select className="workspace-stage" aria-label="Status" data-color={statusColor(value)} value={value} disabled={busy}
-      onChange={async (event) => {
-        const next = event.target.value;
-        setValue(next);
-        setBusy(true);
-        try {
-          await api(view === 'leads' ? 'orders/' + row.reference : 'meetings/' + row.id, 'PATCH', { status: next });
-          await onSaved();
-        } catch (error) {
-          setValue(row.status);
-          onError(error.message);
-        } finally {
-          setBusy(false);
-        }
-      }}>
-      {Object.entries(stages[view]).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-    </select>
-  );
 }
 
 /* ---------- Login ---------- */
@@ -129,22 +68,22 @@ function LoginView({ onSignedIn }) {
 
 /* ---------- Search palette (Ctrl+K) ---------- */
 
-function SearchPalette({ open, onClose, data, access, current, onSearch }) {
+function SearchPalette({ open, onClose, data, access, current, onSearch, onOpenRecord }) {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
 
   const results = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const sections = Object.keys(views).filter((view) => access(view) && (!needle || views[view].toLowerCase().includes(needle)))
-      .map((view) => ({ key: 'view-' + view, emoji: pageEmoji[view], label: views[view], hint: 'Page', view }));
+      .map((view) => ({ key: 'view-' + view, icon: viewIcons[view], label: views[view], hint: 'Page', view }));
     if (!needle) return sections;
     const records = [];
-    const add = (view, label, hint) => records.length < 8 && records.push({ key: view + records.length, emoji: pageEmoji[view], label, hint, view, search: label });
-    if (access('leads')) for (const row of data.orders) if ([row.name, row.business, row.phone, row.reference].some((v) => String(v ?? '').toLowerCase().includes(needle))) add('leads', row.name, 'Lead');
-    if (access('projects')) for (const row of data.projects) if ([row.title, row.client].some((v) => String(v ?? '').toLowerCase().includes(needle))) add('projects', row.title, 'Project');
+    const add = (view, label, hint, row) => records.length < 8 && records.push({ key: view + records.length, icon: viewIcons[view], label, hint, view, search: label, row });
+    if (access('leads')) for (const row of data.orders) if ([row.name, row.business, row.phone, row.reference].some((v) => String(v ?? '').toLowerCase().includes(needle))) add('leads', row.name, 'Lead', row);
+    if (access('projects')) for (const row of data.projects) if ([row.title, row.client].some((v) => String(v ?? '').toLowerCase().includes(needle))) add('projects', row.title, 'Project', row);
     if (access('bookings')) for (const row of data.meetings) if (String(row.title).toLowerCase().includes(needle)) add('bookings', row.title, 'Booking');
     const inCurrent = ['leads', 'bookings', 'projects', 'earnings', 'costs'].includes(current)
-      ? [{ key: 'search-current', emoji: '🔍', label: 'Search “' + query.trim() + '”', hint: 'in ' + views[current], view: current, search: query.trim() }] : [];
+      ? [{ key: 'search-current', icon: 'search', label: 'Search “' + query.trim() + '”', hint: 'in ' + views[current], view: current, search: query.trim() }] : [];
     return [...inCurrent, ...records, ...sections];
   }, [query, data, access, current]);
 
@@ -152,7 +91,8 @@ function SearchPalette({ open, onClose, data, access, current, onSearch }) {
 
   const choose = (item) => {
     if (!item) return;
-    onSearch(item.view, item.search || '');
+    if (item.row) onOpenRecord(item.view, item.row);
+    else onSearch(item.view, item.search || '');
     onClose();
   };
 
@@ -177,7 +117,7 @@ function SearchPalette({ open, onClose, data, access, current, onSearch }) {
         {results.length ? results.map((item, index) => (
           <li key={item.key} id={'search-' + item.key} role="option" aria-selected={index === active}
             onClick={() => choose(item)} onMouseMove={() => setActive(index)}>
-            <span className="search-emoji" aria-hidden="true">{item.emoji}</span>
+            <span className="search-icon" aria-hidden="true"><Icon name={item.icon} /></span>
             <span className="search-label">{item.label}</span>
             <small>{item.hint}</small>
             {index === active && <span className="search-enter" aria-hidden="true">↵</span>}
@@ -199,6 +139,38 @@ function buildMetrics(data, current, period) {
   const active = data.projects.filter((row) => ['active', 'review'].includes(row.status));
   const planned = data.projects.filter((row) => row.status === 'planned');
   const projectIncome = total('earnings', (status, row) => status === 'settled' && row.project_id != null);
+  if (current === 'leads') {
+    const leads = data.orders;
+    const thisMonth = datePart(new Date().toISOString()).slice(0, 7);
+    const converted = leads.filter((row) => row.status === 'completed' || data.projects.some((project) => project.lead_reference === row.reference)).length;
+    return [
+      ['Total leads', 'inbox', '', digits.format(leads.length), digits.format(leads.filter((row) => datePart(row.created).startsWith(thisMonth)).length) + ' this month'],
+      ['New', 'clock', '', digits.format(leads.filter((row) => row.status === 'new').length), 'Waiting for first contact'],
+      ['In progress', 'chat', '', digits.format(leads.filter((row) => ['contacted', 'in_progress'].includes(row.status)).length), 'Contacted or in discussion'],
+      ['Converted', 'check', '', digits.format(converted), 'Completed or turned into a project'],
+      ['Conversion rate', 'earnings', '', leads.length ? Math.round(converted / leads.length * 100) + '%' : '—'],
+    ];
+  }
+  if (current === 'bookings') {
+    const now = Date.now();
+    const week = now + 7 * 86_400_000;
+    const scheduled = data.meetings.filter((row) => row.status === 'scheduled');
+    return [
+      ['Upcoming', 'calendar', '', digits.format(scheduled.filter((row) => new Date(row.starts).valueOf() >= now).length)],
+      ['Next 7 days', 'clock', '', digits.format(scheduled.filter((row) => { const t = new Date(row.starts).valueOf(); return t >= now && t <= week; }).length)],
+      ['Completed', 'check', '', digits.format(data.meetings.filter((row) => row.status === 'done').length)],
+      ['Cancelled', 'close', '', digits.format(data.meetings.filter((row) => row.status === 'cancelled').length)],
+    ];
+  }
+  if (current === 'costs') {
+    const thisMonth = datePart(new Date().toISOString()).slice(0, 7);
+    return [
+      [monthLabel(thisMonth) + ' paid', 'calendar', '', cents(total('costs', (status, row) => status === 'settled' && row.booked_on.startsWith(thisMonth)))],
+      ['Pending costs', 'clock', '', cents(total('costs', (status) => status === 'pending'))],
+      ['Total paid', 'costs', '', cents(total('costs', isSettled))],
+      ['Project costs', 'folder', '', cents(total('costs', (status, row) => status === 'settled' && row.project_id != null)), 'Paid costs linked to projects'],
+    ];
+  }
   if (current === 'projects') {
     return [
       ['Active projects', 'folder', '', digits.format(active.length)],
@@ -373,7 +345,7 @@ function OverviewPanels({ data, access }) {
 
 /* ---------- Records table ---------- */
 
-function Records({ data, view, access, filter, setFilter, search, setSearch, period, setPeriod, openEditor, refresh, setStatus }) {
+function Records({ data, view, access, filter, setFilter, search, setSearch, period, setPeriod, openEditor, refresh, setStatus, onOpen }) {
   const projectFor = (id) => data.projects.find((project) => project.id === id);
   const projectName = (id) => projectFor(id)?.title || '—';
   const earnings = view === 'earnings';
@@ -392,21 +364,12 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
   const cells = (row) => {
     if (view === 'leads') {
       const project = data.projects.find((item) => item.lead_reference === row.reference);
-      const canOpen = project ? access('projects') : access('leads', true) && access('projects', true);
       return [
-        <div key="c">{row.name}<small><a href={'tel:' + row.phone}>{row.phone}</a></small></div>,
+        <div key="c" className="cell-person"><span className="cell-avatar">{initials(row.name)}</span><span><strong>{row.name}</strong><small>{row.phone}</small></span></div>,
         <Detail key="b" label={row.business || '—'} caption={[row.area, row.category].filter(Boolean).join(' · ')} />,
         access(view, true) ? <StageSelect key="s" view={view} row={row} onSaved={refresh} onError={setStatus} /> : <Badge key="s" view={view} status={row.status} />,
         dhakaTime.format(new Date(row.created)),
-        <Detail key="m" label={row.message || '—'} caption={row.reference} />,
-        canOpen ? <ActionButton key="a" label={project ? 'View project' : 'Create project'} icon={project ? 'folder' : 'plus'} onError={setStatus}
-          onAction={async () => {
-            if (!project) await api('orders/' + row.reference + '/project', 'POST');
-            go('projects');
-            const fresh = await refresh();
-            const target = fresh?.projects.find((item) => item.lead_reference === row.reference);
-            if (target && canAccess(fresh, 'projects', true)) openEditor('projects', target);
-          }} /> : '',
+        project ? <span key="p" className="cell-link"><Icon name="folder" />{project.title}</span> : '',
       ];
     }
     if (view === 'bookings') {
@@ -415,15 +378,18 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
         dhakaTime.format(new Date(row.starts)), editButton(row)];
     }
     if (view === 'projects') {
-      const actions = [];
-      if (access(view, true)) actions.push(<ActionButton key="e" label="Edit" icon="edit" onAction={() => openEditor(view, row)} onError={setStatus} />);
-      if (access('earnings', true)) actions.push(<ActionButton key="p" label="Record payment" icon="earnings" onError={setStatus}
-        onAction={() => openEditor('earnings', null, { title: 'Payment for ' + row.title, project_id: row.id, status: 'settled' })} />);
       const paid = ledgerTotal(data, 'earnings', (status, entry) => status === 'settled' && entry.project_id === row.id);
-      return [<Detail key="t" label={row.title} caption={row.lead_reference} />, row.client, <Badge key="s" view={view} status={row.status} />,
-        billingLabels[row.billing_type], dateLabel(row.starts_on), dateLabel(row.due),
-        row.billing_type === 'monthly' ? cents(row.monthly_rate) : '', access('earnings') ? cents(paid) : '',
-        actions.length ? <div key="a" className="record-actions">{actions}</div> : ''];
+      const value = row.billing_type === 'monthly' && !row.estimated_value ? row.monthly_rate : row.estimated_value;
+      const progress = value > 0 ? Math.min(100, Math.round(paid / value * 100)) : 0;
+      return [
+        <div key="t" className="cell-person"><span className="cell-avatar is-square"><Icon name="folder" /></span><span><strong>{row.title}</strong><small>{row.client || 'No client yet'}</small></span></div>,
+        <Badge key="s" view={view} status={row.status} />,
+        billingLabels[row.billing_type] + (row.billing_type === 'monthly' && row.monthly_rate ? ' · ' + cents(row.monthly_rate) : ''),
+        dateLabel(row.due),
+        value ? cents(value) : '',
+        access('earnings') ? cents(paid) : '',
+        value && access('earnings') ? <span key="g" className="progress-cell"><span className="progress-bar"><span style={{ width: progress + '%' }} /></span>{progress}%</span> : '',
+      ];
     }
     if (view === 'earnings') {
       const project = projectFor(row.project_id);
@@ -434,8 +400,9 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
     return [row.title, cents(row.amount), <Badge key="s" view={view} status={row.status} />, dateLabel(row.booked_on), projectName(row.project_id), row.notes, editButton(row)];
   };
 
-  const actionsAllowed = access(view, true) || (view === 'projects' && access('earnings', true)) || (view === 'leads' && access('projects'));
-  const labels = actionsAllowed ? headers[view] : headers[view].slice(0, -1);
+  const drawerView = view === 'leads' || view === 'projects';
+  const actionsAllowed = !drawerView && access(view, true);
+  const labels = drawerView || actionsAllowed ? headers[view] : headers[view].slice(0, -1);
   const isMoney = (label) => moneyHeaders.includes(label) && view !== 'leads';
   const hasFilters = needle || filter !== 'all' || (earnings && period);
 
@@ -444,7 +411,7 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
     const [title, description] = hasFilters ? ['No matches', 'Try a different search or clear the filters.'] : emptyCopy[view];
     body = (
       <div className="workspace-empty">
-        <span className="empty-icon" aria-hidden="true">{hasFilters ? '🔍' : pageEmoji[view]}</span>
+        <span className="empty-icon" aria-hidden="true"><Icon name={hasFilters ? 'search' : viewIcons[view]} /></span>
         <strong>{title}</strong>
         <p>{description}</p>
         {hasFilters
@@ -462,7 +429,9 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
         ))}</tr></thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.id ?? row.reference}>
+            <tr key={row.id ?? row.reference} className={drawerView ? 'is-clickable' : undefined} tabIndex={drawerView ? 0 : undefined}
+              onClick={drawerView ? (event) => { if (!event.target.closest('select, button, a, input')) onOpen(view, row); } : undefined}
+              onKeyDown={drawerView ? (event) => { if (event.key === 'Enter' && event.target === event.currentTarget) onOpen(view, row); } : undefined}>
               {cells(row).slice(0, labels.length).map((value, index) => {
                 const empty = value === '' || value === null || value === undefined || value === '—';
                 const classes = [labels[index] === 'Actions' && 'is-action', isMoney(labels[index]) && 'money-column', empty && 'is-empty'].filter(Boolean).join(' ');
@@ -486,7 +455,9 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
       <div className="workspace-toolbar">
         <div className="workspace-tabs" role="group" aria-label="Filter by status">
           {[['all', 'All'], ...Object.entries(stages[view])].map(([key, label]) => (
-            <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}</button>
+            <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>
+              {label}<span className="tab-count">{digits.format(key === 'all' ? rowsFor(data, view).length : rowsFor(data, view).filter((row) => row.status === key).length)}</span>
+            </button>
           ))}
         </div>
         <div className="workspace-search">
@@ -621,7 +592,7 @@ function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
           <div className="record-fields">{fields.map(field)}</div>
           <p id="record-error" role="alert">{error}</p>
           <div className="workspace-editor-actions">
-            {row?.id && <button type="button" className="btn danger" onClick={() => { setDeleting(true); setConfirmation(''); setDeleteError(''); }}><Icon name="trash" />Delete</button>}
+            {row?.id && view !== 'projects' && <button type="button" className="btn danger" onClick={() => { setDeleting(true); setConfirmation(''); setDeleteError(''); }}><Icon name="trash" />Delete</button>}
             <button type="button" className="btn outline" onClick={onClose}>Cancel</button>
             <button className="btn dark" disabled={busy}><Icon name="check" />Save changes</button>
           </div>
@@ -799,6 +770,8 @@ export default function Dashboard() {
   const [editor, setEditor] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [drawer, setDrawer] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [clock, setClock] = useState('');
   const pendingSearch = useRef('');
@@ -839,6 +812,7 @@ export default function Dashboard() {
       pendingSearch.current = '';
       setStatus('');
       setMenuOpen(false);
+      setAccountOpen(false);
       if (!initial) {
         window.scrollTo(0, 0);
         requestAnimationFrame(() => titleRef.current?.focus({ preventScroll: true }));
@@ -866,6 +840,13 @@ export default function Dashboard() {
     return () => window.removeEventListener('keydown', shortcut);
   }, []);
 
+  useEffect(() => {
+    if (!accountOpen) return undefined;
+    const close = (event) => { if (!event.target.closest('.workspace-switcher-wrap')) setAccountOpen(false); };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [accountOpen]);
+
   const access = useCallback((section, edit = false) => canAccess(data, section, edit), [data]);
 
   if (phase === 'loading') return <div className="dashboard"><p className="boot-status">Loading dashboard…</p></div>;
@@ -877,7 +858,7 @@ export default function Dashboard() {
   const fund = current === 'fund';
   const offer = current === 'offer';
   const tableView = !overview && !fund && !offer;
-  const showMetrics = overview || fund || current === 'earnings' || current === 'projects';
+  const showMetrics = overview || fund || ['leads', 'bookings', 'projects', 'earnings', 'costs'].includes(current);
 
   const metricItems = showMetrics ? buildMetrics(data, current, overviewPeriod).filter(([label, icon, route]) => {
     if (overview) return route ? access(route) : access('earnings') && access('costs');
@@ -916,7 +897,7 @@ export default function Dashboard() {
 
   const navButton = (section, label = views[section]) => access(section) && (
     <button key={section} type="button" aria-current={current === section ? 'page' : undefined} onClick={() => { setMenuOpen(false); go(section); }}>
-      <span className="nav-emoji" aria-hidden="true">{pageEmoji[section]}</span><span className="nav-label">{label}</span>
+      <Icon name={viewIcons[section]} /><span className="nav-label">{label}</span>
       {counts[section] ? <span className="nav-count">{digits.format(counts[section])}</span> : null}
     </button>
   );
@@ -928,19 +909,28 @@ export default function Dashboard() {
   });
 
   const showAdd = titles[current] && access(current, true);
+  const openRecord = (view, row) => setDrawer({ type: view, id: view === 'leads' ? row.reference : row.id });
+  const drawerLead = drawer?.type === 'leads' && access('leads') ? data.orders.find((row) => row.reference === drawer.id) : undefined;
+  const drawerProject = drawer?.type === 'projects' && access('projects') ? data.projects.find((row) => row.id === drawer.id) : undefined;
 
   return (
     <div className="dashboard">
       <div className="workspace-shell">
         <aside className="workspace-sidebar">
-          <button type="button" className="workspace-switcher" onClick={() => setSettingsOpen(true)} aria-label="Account settings">
-            <img src="/assets/growbard-mark.svg" width="22" height="22" alt="" />
-            <span><strong>Growbard</strong><small>{name} · {data.actor.owner ? 'Owner' : 'Member'}</small></span>
-            <Icon name="chevron" />
-          </button>
-          <div className="workspace-group workspace-quick">
-            <button type="button" onClick={() => setSearchOpen(true)}><Icon name="search" /><span className="nav-label">Search</span><kbd>Ctrl K</kbd></button>
-            <button type="button" onClick={() => setSettingsOpen(true)}><Icon name="settings" /><span className="nav-label">Settings</span></button>
+          <div className="workspace-switcher-wrap">
+            <button type="button" className="workspace-switcher" aria-haspopup="menu" aria-expanded={accountOpen} onClick={() => setAccountOpen((value) => !value)}>
+              <img src="/assets/growbard-mark.svg" width="28" height="28" alt="" />
+              <span><strong>Growbard</strong><small>{name} · {data.actor.owner ? 'Owner' : 'Member'}</small></span>
+              <Icon name="chevronDown" />
+            </button>
+            {accountOpen && (
+              <div className="account-menu" role="menu" onKeyDown={(event) => { if (event.key === 'Escape') setAccountOpen(false); }}>
+                <div className="account-menu-head"><span className="user-avatar">{initials(name)}</span><span><strong>{name}</strong><small>{data.actor.owner ? 'Workspace owner' : 'Team member'}</small></span></div>
+                <a role="menuitem" href="/offer" target="_blank" rel="noreferrer"><Icon name="external" />View website</a>
+                <button role="menuitem" type="button" onClick={() => { setAccountOpen(false); setSettingsOpen(true); }}><Icon name="settings" />Settings</button>
+                <button role="menuitem" type="button" className="is-danger" onClick={() => { setAccountOpen(false); logout(); }}><Icon name="logout" />Sign out</button>
+              </div>
+            )}
           </div>
           <nav aria-label="Dashboard">
             {navGroups.map((group) => {
@@ -948,15 +938,15 @@ export default function Dashboard() {
               if (!items.length) return null;
               return (
                 <div key={group.label || 'main'} className="workspace-group">
-                  <p>{group.label || 'Workspace'}</p>
+                  {group.label && <p>{group.label}</p>}
                   {items}
                 </div>
               );
             })}
           </nav>
           <div className="workspace-sidebar-footer">
-            <a href="/offer"><Icon name="external" /><span className="nav-label">View website</span></a>
-            <button type="button" onClick={logout}><Icon name="logout" /><span className="nav-label">Sign out</span></button>
+            <button type="button" onClick={() => setSearchOpen(true)}><Icon name="search" /><span className="nav-label">Search</span><kbd>Ctrl K</kbd></button>
+            <button type="button" onClick={() => setSettingsOpen(true)}><Icon name="settings" /><span className="nav-label">Settings</span></button>
           </div>
         </aside>
 
@@ -964,8 +954,8 @@ export default function Dashboard() {
           <header className="workspace-topbar">
             <button type="button" className="topbar-icon topbar-menu" aria-label="Workspace menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Icon name="menu" /></button>
             <nav className="workspace-crumbs" aria-label="Breadcrumb">
-              <a href="#overview">🏠 Growbard</a>
-              {!overview && <><span aria-hidden="true">/</span><span aria-current="page">{pageEmoji[current]} {views[current]}</span></>}
+              <a href="#overview"><Icon name="home" />Growbard</a>
+              {!overview && <><Icon name="chevron" /><span aria-current="page">{views[current]}</span></>}
             </nav>
             <div className="topbar-actions">
               <span className="topbar-time">{clock} · Dhaka</span>
@@ -978,7 +968,7 @@ export default function Dashboard() {
           <div className="workspace-page">
           <div className="workspace-heading">
             <div className="workspace-title">
-              <span className="page-emoji" aria-hidden="true">{pageEmoji[current]}</span>
+              <span className="page-icon" aria-hidden="true"><Icon name={viewIcons[current]} /></span>
               <div>
                 <h1 ref={titleRef} className="workspace-page-label" tabIndex={-1}>{overview ? greeting : views[current]}</h1>
                 <p>{viewCopy[current]}</p>
@@ -1013,7 +1003,7 @@ export default function Dashboard() {
           {overview && access('earnings') && <IncomeChart data={data} period={overviewPeriod} />}
           {overview && <OverviewPanels data={data} access={access} />}
           {tableView && (
-            <Records key={current} data={data} view={current} access={access} filter={filter} setFilter={setFilter} search={search} setSearch={setSearch}
+            <Records key={current} data={data} view={current} access={access} filter={filter} setFilter={setFilter} search={search} setSearch={setSearch} onOpen={openRecord}
               period={period} setPeriod={setPeriod} openEditor={openEditor} refresh={refresh} setStatus={setStatus} />
           )}
           {fund && <FundHistory deposits={data.deposits} />}
@@ -1021,7 +1011,13 @@ export default function Dashboard() {
           </div>
         </main>
 
-        <SearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} data={data} access={access} current={current} onSearch={jump} />
+        <SearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} data={data} access={access} current={current} onSearch={jump}
+          onOpenRecord={(view, row) => { go(view); openRecord(view, row); }} />
+
+        <LeadDrawer lead={drawerLead} data={data} access={access} onClose={() => setDrawer(null)} refresh={refresh} setStatus={setStatus}
+          openProject={(id) => setDrawer({ type: 'projects', id })} />
+        <ProjectDrawer project={drawerProject} data={data} access={access} onClose={() => setDrawer(null)} refresh={refresh} setStatus={setStatus}
+          openEditor={openEditor} openLead={(reference) => setDrawer({ type: 'leads', id: reference })} />
 
         <nav className="workspace-app-nav" aria-label="Mobile dashboard">
           {['overview', 'leads', 'bookings', 'projects'].map((section) => navButton(section, section === 'overview' ? 'Home' : views[section]))}
