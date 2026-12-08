@@ -25,7 +25,7 @@ const icons = {
   check: <Svg><path d="m5 12.5 4.5 4.5L19 7.5" /></Svg>,
   store: <Svg><path d="M3 9.5 4.5 4h15L21 9.5M3 9.5h18M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 12v8h14v-8M10 20v-5h4v5" /></Svg>,
   msg: <Svg><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z" /></Svg>,
-  web: <Svg><rect x="3" y="4.5" width="18" height="15" rx="2" /><path d="M3 9h18M7 6.8h.01M10 6.8h.01" /></Svg>,
+  web: <Svg><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" /></Svg>,
 };
 
 const previews = [
