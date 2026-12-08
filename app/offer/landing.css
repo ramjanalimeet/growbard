@@ -364,3 +364,8 @@
 .lp-memo-item b{overflow-wrap:anywhere}
 @media(max-width:640px){.lp-memo-price{min-width:64px}.lp-memo-lines li{column-gap:10px}}
 .lp-memo-lines .is-free .lp-memo-price{min-width:0;justify-self:end;text-align:center}
+
+/* Hero description: clearer, with the services in bold */
+.lp-hero-copy>p{max-width:520px;font-size:17.5px;line-height:1.7;color:#4a5a4e;text-wrap:pretty}
+.lp-hero-copy>p b{color:#101a13;font-weight:700}
+@media (max-width:640px){.lp-hero-copy>p{font-size:15.5px}}
