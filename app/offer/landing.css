@@ -356,3 +356,11 @@
 }
 @media(prefers-reduced-motion:reduce){.lp-flow,.lp-flow:before{animation:none}}
 @media(max-width:980px){.lp-checkout>.lp-form{padding-top:46px}.lp-memo{padding-bottom:34px}}
+
+/* memo: keep text clear of the price column */
+.lp-memo-lines li{column-gap:14px}
+.lp-memo-lines li>.lp-memo-points{grid-column:2}
+.lp-memo-price{min-width:76px;text-align:right}
+.lp-memo-item b{overflow-wrap:anywhere}
+@media(max-width:640px){.lp-memo-price{min-width:64px}.lp-memo-lines li{column-gap:10px}}
+.lp-memo-lines .is-free .lp-memo-price{min-width:0;justify-self:end;text-align:center}
