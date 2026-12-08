@@ -31,8 +31,6 @@
   border-right: 1px solid #e6ebe3;
 }
 .workspace-brand { display: inline-flex; align-items: center; gap: 10px; padding: 0 7px; font-size: 17px; letter-spacing: -.03em; }
-.workspace-brand > span { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 10px; background: #cbedbd; color: #1b4028; font: 800 20px system-ui; }
-.workspace-sidebar .workspace-brand > span { background: #275336; color: #fff; }
 .workspace-group { display: grid; gap: 1px; }
 .workspace-group + .workspace-group { margin-top: 10px; }
 .workspace-group > p { color: #596858; font-size: 11px; font-weight: 650; margin: 0 8px 2px; }
@@ -199,8 +197,6 @@ a.metric-card:hover { border-color: #9bb9a0; background: #fbfefb; }
   background: var(--pale);
   color: #275b23;
 }
-.workspace-brand > span { background: var(--pale); color: #27682d; }
-.workspace-sidebar .workspace-brand > span { background: #247237; }
 .workspace-metrics,.fund-metrics {
   grid-template-columns: none;
   grid-auto-flow: column;
@@ -232,4 +228,26 @@ a.metric-card:hover { border-color: #9bb9a0; background: #fbfefb; }
   .workspace-metrics,.fund-metrics { grid-auto-columns: minmax(135px,43%); }
   .fund-history { background: var(--dash-panel); border: 1px solid var(--dash-line); }
   .fund-history .fund-costs-heading { padding: 13px 15px 0; }
+}
+
+.workspace-brand img { display: block; width: 35px; height: 35px; flex: none; border-radius: 9px; }
+.overview-mode { padding-top: 24px; }
+.overview-mode .workspace-heading { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.overview-activity { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+.overview-panel .fund-deposits li { font-weight: 650; }
+.overview-panel .fund-deposits li small,.overview-panel .fund-deposit-empty { font-weight: 400; }
+.period-field { display: flex; align-items: center; gap: 6px; color: var(--dash-muted); }
+.period-field select { min-height: 35px; padding: 5px 7px; font-size: 12px; }
+.workspace-search:has(.period-field:not([hidden])) { flex-wrap: wrap; }
+#payment-history-heading { padding-bottom: 3px; }
+@media(max-width:620px){
+  .overview-mode { padding-top: 13px; }
+  .overview-activity { grid-template-columns: 1fr; gap: 8px; }
+  .overview-panel { border: 1px solid var(--dash-line); background: var(--dash-panel); }
+  .overview-panel .fund-costs-heading { padding: 12px 12px 0; }
+  .period-field select { font-size: 16px; }
+}
+
+@media(min-width:621px){
+  .workspace-list .money-column { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 }

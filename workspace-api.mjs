@@ -10,7 +10,7 @@ export async function getOffer(db) {
 
 const text = (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const statuses = {
-  projects: ['planned', 'active', 'review', 'completed', 'archived'],
+  projects: ['planned', 'active', 'review', 'paused', 'completed', 'archived'],
   ledger: ['pending', 'settled', 'void'],
 };
 
@@ -82,10 +82,30 @@ export async function saveRecord(db, table, id, body) {
     const title = text(body.title, 120);
     const client = text(body.client, 100);
     const due = text(body.due, 10);
-    if (!title || (due && !dateOnly(due))) invalid('Enter a project name and a valid due date.');
-    statement = id ? 'UPDATE projects SET title=?, client=?, due=?, status=?, notes=? WHERE id=?'
-      : 'INSERT INTO projects (title, client, due, status, notes) VALUES (?, ?, ?, ?, ?)';
-    values = [title, client, due, status, notes];
+    const billing = Object.hasOwn(body, 'billing_type') ? text(body.billing_type, 12) : null;
+    const start = Object.hasOwn(body, 'starts_on') ? text(body.starts_on, 10) : null;
+    const amount = (key) => {
+      if (!Object.hasOwn(body, key)) return null;
+      const input = text(body[key], 16);
+      if (input && !/^\d{1,9}(\.\d{1,2})?$/.test(input)) invalid('Enter a valid amount in Bangladeshi taka.');
+      return Math.round(Number(input) * 100);
+    };
+    const monthly = amount('monthly_rate');
+    const estimate = amount('estimated_value');
+    if (!title || (due && !dateOnly(due)) || (start && !dateOnly(start)) || (start && due && start > due) ||
+        (billing !== null && !['monthly','one_time'].includes(billing))) {
+      invalid('Enter a project name, billing type, and valid dates in order.');
+    }
+    if (id) {
+      statement = `UPDATE projects SET title=?, client=?, due=?, status=?, notes=?,
+        billing_type=coalesce(?,billing_type), starts_on=coalesce(?,starts_on),
+        monthly_rate=coalesce(?,monthly_rate), estimated_value=coalesce(?,estimated_value) WHERE id=?`;
+      values = [title, client, due, status, notes, billing, start, monthly, estimate];
+    } else {
+      statement = `INSERT INTO projects (title, client, due, status, notes, billing_type, starts_on, monthly_rate, estimated_value)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+      values = [title, client, due, status, notes, billing || 'one_time', start || '', monthly || 0, estimate || 0];
+    }
   } else {
     const kind = body.kind;
     const title = text(body.title, 120);

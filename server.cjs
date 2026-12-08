@@ -36,6 +36,7 @@ for (const file of readdirSync(migrationsDir).filter((name) => name.endsWith('.s
 const staticFiles = {
   '/offer': ['public/index.html', 'text/html'],
   '/offer/': ['public/index.html', 'text/html'],
+  '/assets/growbard-mark.svg': ['public/assets/growbard-mark.svg', 'image/svg+xml'],
   '/assets/growbard-logo.svg': ['public/assets/growbard-logo.svg', 'image/svg+xml'],
   '/assets/google-business-profile.svg': ['public/assets/google-business-profile.svg', 'image/svg+xml'],
   '/assets/google-maps.svg': ['public/assets/google-maps.svg', 'image/svg+xml'],
