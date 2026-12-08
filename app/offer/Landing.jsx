@@ -35,25 +35,10 @@ const previews = [
   { id: 'preview-skincare', label: 'স্কিনকেয়ার', site: 'GlowSkin BD', image: '/assets/hero-skincare.webp', width: 1752, height: 897, alt: 'GlowSkin BD ওয়েবসাইটের নমুনা, স্কিনকেয়ার সিরামের ছবি', lazy: true },
 ];
 
-const services = [
-  {
-    icon: icons.web, title: 'প্রফেশনাল ওয়েবসাইট', text: 'আপনার ব্যবসার জন্য আলাদা করে বানানো, মোবাইলে দ্রুত খোলে।',
-    points: ['আনলিমিটেড পেজ', 'মোবাইল-ফ্রেন্ডলি ও দ্রুত', 'কল, হোয়াটসঅ্যাপ ও ম্যাপ বাটন'],
-  },
-  {
-    image: '/assets/google-business-profile.svg', title: 'গুগল বিজনেস প্রোফাইল', text: 'গুগল ম্যাপ ও সার্চে সঠিক তথ্যসহ আপনার ব্যবসা।',
-    points: ['প্রোফাইল তৈরি বা ঠিক করা', 'ভেরিফিকেশনে সহায়তা', 'ছবি, সার্ভিস ও রিভিউ লিংক'],
-  },
-  {
-    image: '/assets/google-search-console.svg', title: 'লোকাল SEO', text: 'এলাকার মানুষ সার্চ করলে যেন আপনাকে খুঁজে পায়।',
-    points: ['এলাকাভিত্তিক কিওয়ার্ড', 'অন-পেজ SEO ও সার্চ কনসোল', 'লোকাল ডিরেক্টরিতে লিস্টিং'],
-  },
-];
-
 const memo = [
-  { icon: 'web', label: 'ওয়েবসাইট ডিজাইন', note: 'আনলিমিটেড পেজ, মোবাইল-ফ্রেন্ডলি', price: '৳২০,০০০' },
-  { image: '/assets/google-business-profile.svg', label: 'Google Business Profile', note: 'সেটআপ ও ভেরিফিকেশনে সহায়তা', price: '৳৮,০০০' },
-  { image: '/assets/google-search-console.svg', label: 'লোকাল SEO', note: '৳৮,০০০ × ৩ মাস', price: '৳২৪,০০০' },
+  { icon: 'web', label: 'প্রফেশনাল ওয়েবসাইট', price: '৳২০,০০০', points: ['আনলিমিটেড পেজ', 'মোবাইল-ফ্রেন্ডলি ও দ্রুত', 'কল, হোয়াটসঅ্যাপ ও ম্যাপ বাটন'] },
+  { image: '/assets/google-business-profile.svg', label: 'Google Business Profile', price: '৳৮,০০০', points: ['প্রোফাইল তৈরি বা ঠিক করা', 'ভেরিফিকেশনে সহায়তা', 'ছবি, সার্ভিস ও রিভিউ লিংক'] },
+  { image: '/assets/google-search-console.svg', label: 'লোকাল SEO', note: '৳৮,০০০ × ৩ মাস', price: '৳২৪,০০০', points: ['এলাকাভিত্তিক কিওয়ার্ড', 'অন-পেজ SEO ও সার্চ কনসোল', 'লোকাল ডিরেক্টরিতে লিস্টিং'] },
 ];
 
 const faqs = [
@@ -119,13 +104,19 @@ function Memo() {
           {memo.map((line) => (
             <li key={line.label}>
               <span className={'lp-memo-icon' + (line.image ? ' is-brand' : '')}>{line.image ? <img className="offer-icon" src={line.image} width="20" height="20" alt="" /> : icons[line.icon]}</span>
-              <span className="lp-memo-item"><b>{line.label}</b><small>{line.note}</small></span>
+              <span className="lp-memo-item">
+                <b>{line.label}</b>{line.note && <small>{line.note}</small>}
+                <span className="lp-memo-points">{line.points.map((point) => <span key={point}>{point}</span>)}</span>
+              </span>
               <span className="lp-memo-price">{line.price}</span>
             </li>
           ))}
           <li className="is-free">
             <span className="lp-memo-icon">{icons.check}</span>
-            <span className="lp-memo-item"><b>ডোমেইন, হোস্টিং ও সাপোর্ট</b><small>প্রথম ১ বছর</small></span>
+            <span className="lp-memo-item">
+              <b>প্রথম ১ বছর সম্পূর্ণ ফ্রি</b>
+              <span className="lp-memo-points"><span>ডোমেইন</span><span>হোস্টিং</span><span>সাপোর্ট</span></span>
+            </span>
             <span className="lp-memo-price">ফ্রি</span>
           </li>
         </ul>
@@ -252,7 +243,6 @@ export default function Landing({ offer }) {
         <div className="lp-wrap lp-nav">
           <a className="lp-brand" href="/offer"><img src="/assets/growbard-logo.svg" width="200" height="40" alt="Growbard" /></a>
           <nav className="lp-links" aria-label="পেজের অংশ">
-            <a href="#package">সেবা</a>
             <a href="#order">দাম ও অর্ডার</a>
             <a href="#faq">প্রশ্ন</a>
           </nav>
@@ -284,36 +274,12 @@ export default function Landing({ offer }) {
           </div>
         </section>
 
-        <section className="lp-section lp-wrap" id="package">
-          <div className="lp-head">
-            <span className="lp-kicker">যা যা পাচ্ছেন</span>
-            <h2>এক প্যাকেজে আপনার ব্যবসা অনলাইনে</h2>
-            <p>ওয়েবসাইট বানানো থেকে গুগলে খুঁজে পাওয়া পর্যন্ত — সব কাজ আমাদের টিম করবে।</p>
-          </div>
-          <div className="lp-services">
-            {services.map((service) => (
-              <article key={service.title} className="lp-service">
-                <span className={'lp-service-icon' + (service.image ? ' is-brand' : '')}>{service.image ? <img className="offer-icon" src={service.image} width="26" height="26" alt="" /> : service.icon}</span>
-                <h3>{service.title}</h3>
-                <p>{service.text}</p>
-                <ul className="lp-checks">{service.points.map((point) => <li key={point}>{point}</li>)}</ul>
-              </article>
-            ))}
-          </div>
-          <div className="lp-bonus">
-            <strong>প্রথম বছর সাথে সম্পূর্ণ ফ্রি</strong>
-            <span><Svg><circle cx="12" cy="12" r="9" /><ellipse cx="12" cy="12" rx="4" ry="9" /><path d="M3 12h18" /></Svg> ফ্রি ডোমেইন</span>
-            <span><Svg><rect x="3" y="4" width="18" height="7" rx="2" /><rect x="3" y="13" width="18" height="7" rx="2" /><path d="M7 7.5h.01M7 16.5h.01m4-9h6m-6 9h6" /></Svg> ফ্রি হোস্টিং</span>
-            <span><Svg><path d="M4 14v-3a8 8 0 0 1 16 0v3m0 3v1a2 2 0 0 1-2 2h-5" /><rect x="3" y="11" width="4" height="6" rx="1" /><rect x="17" y="11" width="4" height="6" rx="1" /></Svg> ফ্রি সাপোর্ট</span>
-          </div>
-        </section>
-
         <section className="lp-order" id="order" ref={orderRef} tabIndex={-1}>
           <div className="lp-wrap">
             <div className="lp-head">
-              <span className="lp-kicker">দাম ও অর্ডার</span>
-              <h2>পুরো প্যাকেজ, <em>বিশেষ অফার মূল্যে</em></h2>
-              <p>মেমোতে প্রতিটি সেবার দাম দেখুন, তারপর শুধু নাম ও নম্বর দিয়ে অর্ডার করুন।</p>
+              <span className="lp-kicker">যা পাচ্ছেন ও দাম</span>
+              <h2>এক প্যাকেজে আপনার ব্যবসা অনলাইনে, <em>বিশেষ অফার মূল্যে</em></h2>
+              <p>মেমোতে দেখুন কী কী পাচ্ছেন, তারপর শুধু নাম ও নম্বর দিয়ে অর্ডার করুন।</p>
             </div>
             <div className="lp-checkout">
               <Memo />
