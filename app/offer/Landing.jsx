@@ -104,20 +104,16 @@ function Memo() {
           {memo.map((line) => (
             <li key={line.label}>
               <span className={'lp-memo-icon' + (line.image ? ' is-brand' : '')}>{line.image ? <img className="offer-icon" src={line.image} width="20" height="20" alt="" /> : icons[line.icon]}</span>
-              <span className="lp-memo-item">
-                <b>{line.label}</b>{line.note && <small>{line.note}</small>}
-                <span className="lp-memo-points">{line.points.map((point) => <span key={point}>{point}</span>)}</span>
-              </span>
+              <span className="lp-memo-item"><b>{line.label}</b>{line.note && <small>{line.note}</small>}</span>
               <span className="lp-memo-price">{line.price}</span>
+              <span className="lp-memo-points">{line.points.map((point) => <span key={point}>{point}</span>)}</span>
             </li>
           ))}
           <li className="is-free">
             <span className="lp-memo-icon">{icons.check}</span>
-            <span className="lp-memo-item">
-              <b>প্রথম ১ বছর সম্পূর্ণ ফ্রি</b>
-              <span className="lp-memo-points"><span>ডোমেইন</span><span>হোস্টিং</span><span>সাপোর্ট</span></span>
-            </span>
+            <span className="lp-memo-item"><b>প্রথম ১ বছর সম্পূর্ণ ফ্রি</b></span>
             <span className="lp-memo-price">ফ্রি</span>
+            <span className="lp-memo-points"><span>ডোমেইন</span><span>হোস্টিং</span><span>সাপোর্ট</span></span>
           </li>
         </ul>
         <div className="lp-memo-total"><span>মোট মূল্য</span><s>৳৫২,০০০</s></div>
