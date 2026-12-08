@@ -307,14 +307,6 @@ export default function Landing({ offer }) {
         </section>
       </main>
 
-      <footer className="lp-footer">
-        <div className="lp-wrap lp-footer-inner">
-          <a className="lp-brand" href="/offer"><img src="/assets/growbard-logo.svg" width="200" height="40" alt="Growbard" /></a>
-          <a href={whatsapp} className="lp-footer-wa"><WaIcon />+৮৮০ ১৫৭৭-৭৮৯৬১৮</a>
-          <span>© ২০২৬ Growbard</span>
-        </div>
-      </footer>
-
       <nav className="lp-sticky" aria-label="দ্রুত অর্ডার" data-show={sticky ? "true" : undefined} inert={!sticky}>
         <a className="lp-btn lp-btn-green" href={whatsapp}><WaIcon />হোয়াটসঅ্যাপ</a>
         <a className="lp-btn lp-btn-primary" href="#order-form">অর্ডার করুন <i aria-hidden="true">→</i></a>
