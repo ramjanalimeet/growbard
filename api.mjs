@@ -144,6 +144,22 @@ export async function handleApi(request, { db, password, address, secure }) {
       if (!await convertLead(db, leadProject[1])) throw problem('Lead not found.', 404);
       return send(200, { ok: true });
     }
+    const removable = /^\/api\/(projects|ledger|meetings)\/(\d{1,12})$/.exec(pathname);
+    if (method === 'DELETE' && removable) {
+      const { confirmation, kind } = await readBody(request);
+      if (confirmation !== 'Confirm') throw problem('Type Confirm to delete this record.');
+      const [, table, id] = removable;
+      const statements = {
+        projects: 'DELETE FROM projects WHERE id = ?',
+        meetings: 'DELETE FROM meetings WHERE id = ?',
+        ledger: 'DELETE FROM ledger WHERE id = ? AND kind = ?',
+      };
+      if (table === 'ledger' && !['earnings', 'costs'].includes(kind)) throw problem('Select a valid record type.');
+      const values = table === 'ledger' ? [Number(id), kind] : [Number(id)];
+      const result = await db.prepare(statements[table]).bind(...values).run();
+      if (!result.meta.changes) throw problem('Record not found.', 404);
+      return send(200, { ok: true });
+    }
     const record = /^\/api\/(projects|ledger)(?:\/(\d{1,12}))?$/.exec(pathname);
     if (record && ((method === 'POST' && !record[2]) || (method === 'PATCH' && record[2]))) {
       if (!await saveRecord(db, record[1], record[2] ? Number(record[2]) : null, await readBody(request))) {

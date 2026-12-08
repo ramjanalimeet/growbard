@@ -49,7 +49,6 @@
 .login-view h1 { margin: 0; font-size: clamp(27px,4vw,39px); letter-spacing: -.045em; }
 .workspace-page-label { font-size: 22px; font-weight: 750; line-height: 1.2; letter-spacing: -.025em; }
 .workspace-page-label:focus { outline: none; }
-.overview-mode .workspace-heading { position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .metric-icon,.empty-icon { display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--dash-soft); color: var(--dash-accent); }
 
 .dashboard .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 8px 13px; border-radius: 8px; font: 650 13px/1.25 system-ui, sans-serif; cursor: pointer; }
@@ -231,21 +230,37 @@ a.metric-card:hover { border-color: #9bb9a0; background: #fbfefb; }
 
 .workspace-brand img { display: block; width: 35px; height: 35px; flex: none; border-radius: 9px; }
 .overview-mode { padding-top: 24px; }
-.overview-activity { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
-.overview-panel .fund-deposits li { font-weight: 650; }
-.overview-panel .fund-deposits li small,.overview-panel .fund-deposit-empty { font-weight: 400; }
 .period-field { display: flex; align-items: center; gap: 6px; color: var(--dash-muted); }
 .period-field select { min-height: 35px; padding: 5px 7px; font-size: 12px; }
 .workspace-search:has(.period-field:not([hidden])) { flex-wrap: wrap; }
 #payment-history-heading { padding-bottom: 3px; }
 @media(max-width:620px){
   .overview-mode { padding-top: 13px; }
-  .overview-activity { grid-template-columns: 1fr; gap: 8px; }
-  .overview-panel { border: 1px solid var(--dash-line); background: var(--dash-panel); }
-  .overview-panel .fund-costs-heading { padding: 12px 12px 0; }
   .period-field select { font-size: 16px; }
 }
 
 @media(min-width:621px){
   .workspace-list .money-column { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+}
+
+.overview-period { display: flex; gap: 3px; padding: 3px; border: 1px solid var(--dash-line); border-radius: 999px; background: #fff; }
+.overview-period button { border: 0; border-radius: 999px; background: none; color: var(--dash-muted); min-height: 34px; padding: 5px 10px; font-size: 12px; font-weight: 700; }
+.overview-period button[aria-pressed=true] { background: var(--dash-soft); color: var(--dash-accent); }
+.income-chart .fund-costs-heading { padding: 15px 15px 0; }
+#income-chart-year { color: var(--dash-muted); font-size: 12px; }
+.income-chart-plot { padding: 8px 14px 12px; overflow-x: auto; }
+.income-chart-plot svg { display: block; width: 100%; min-width: 540px; }
+.income-gridline { stroke: var(--dash-line); stroke-width: 1; }
+.income-axis { fill: var(--dash-muted); font-family: inherit; font-size: 12px; }
+.income-bar { fill: #3e8f4f; }
+.income-bar:hover { fill: #1c6035; }
+.dashboard .btn.danger { color: #a02e25; background: #fff0ed; border-color: #eec3bd; }
+.dashboard .btn.danger:hover:not(:disabled) { background: #fbe0db; }
+#delete-record { margin-right: auto; }
+#delete-confirmation { display: grid; gap: 12px; padding-top: 12px; }
+#delete-confirmation p { font-size: 13px; }
+#delete-error { color: #a02e25; }
+@media(max-width:740px){
+  .overview-period button { min-height: 49px; }
+  .income-chart { background: var(--dash-panel); border: 1px solid var(--dash-line); }
 }

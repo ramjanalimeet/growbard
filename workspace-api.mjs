@@ -62,9 +62,9 @@ export async function updateOffer(db, body) {
 }
 
 export async function convertLead(db, reference) {
-  const result = await db.prepare(`INSERT INTO projects (title, client, lead_reference, status, notes)
-    SELECT coalesce(nullif(business, ''), name), name, reference, 'planned', message
-    FROM orders WHERE reference = ? ON CONFLICT(lead_reference) DO NOTHING`).bind(reference).run();
+  const result = await db.prepare(`INSERT INTO projects (title, client, lead_reference, status, notes, created)
+    SELECT coalesce(nullif(business, ''), name), name, reference, 'planned', message, ?
+    FROM orders WHERE reference = ? ON CONFLICT(lead_reference) DO NOTHING`).bind(new Date().toISOString(), reference).run();
   if (!result.meta.changes) {
     return Boolean(await db.prepare('SELECT id FROM projects WHERE lead_reference = ?').bind(reference).first());
   }
@@ -102,9 +102,9 @@ export async function saveRecord(db, table, id, body) {
         monthly_rate=coalesce(?,monthly_rate), estimated_value=coalesce(?,estimated_value) WHERE id=?`;
       values = [title, client, due, status, notes, billing, start, monthly, estimate];
     } else {
-      statement = `INSERT INTO projects (title, client, due, status, notes, billing_type, starts_on, monthly_rate, estimated_value)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-      values = [title, client, due, status, notes, billing || 'one_time', start || '', monthly || 0, estimate || 0];
+      statement = `INSERT INTO projects (title, client, due, status, notes, billing_type, starts_on, monthly_rate, estimated_value, created)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+      values = [title, client, due, status, notes, billing || 'one_time', start || '', monthly || 0, estimate || 0, new Date().toISOString()];
     }
   } else {
     const kind = body.kind;

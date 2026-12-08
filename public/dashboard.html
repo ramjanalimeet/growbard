@@ -42,11 +42,18 @@
     <div class="workspace-top"><span id="breadcrumb"></span><span class="workspace-time" data-icon="clock">Dhaka time · UTC+6</span></div>
     <div class="workspace-heading">
       <h1 id="view-title" class="workspace-page-label" tabindex="-1"></h1>
+      <div id="overview-period" class="overview-period" role="group" aria-label="Overview period" hidden>
+        <button type="button" data-period="monthly" aria-pressed="true">Monthly</button>
+        <button type="button" data-period="yearly" aria-pressed="false">Yearly</button>
+      </div>
       <button type="button" id="new-record" class="btn dark" data-icon="plus" hidden><span></span></button>
     </div>
     <p id="dashboard-status" role="status"></p>
     <section id="metrics" class="workspace-metrics" aria-label="Business summary" hidden></section>
-    <section id="overview-activity" class="overview-activity" aria-label="Upcoming work" hidden></section>
+    <section id="income-chart" class="workspace-records income-chart" aria-labelledby="income-chart-title" hidden>
+      <div class="fund-costs-heading"><h2 id="income-chart-title">Monthly income</h2><span id="income-chart-year"></span></div>
+      <div id="income-chart-plot" class="income-chart-plot"></div>
+    </section>
     <section id="records" class="workspace-records" aria-label="Records">
       <div id="payment-history-heading" class="fund-costs-heading" hidden><h2>Payment history</h2></div>
       <div class="workspace-toolbar">
@@ -90,11 +97,21 @@
     </div>
   </dialog>
   <dialog id="record-dialog" aria-labelledby="record-title">
+    <div class="dialog-heading"><h2 id="record-title"></h2><button type="button" class="btn outline" id="close-record" data-icon="close" aria-label="Close dialog"></button></div>
     <form id="record-form">
-      <div class="dialog-heading"><h2 id="record-title"></h2><button type="button" class="btn outline" id="close-record" data-icon="close" aria-label="Close dialog"></button></div>
       <div id="record-fields" class="record-fields"></div>
       <p id="record-error" role="alert"></p>
-      <div class="workspace-editor-actions"><button type="button" id="cancel-record" class="btn outline">Cancel</button><button class="btn dark" data-icon="check">Save changes</button></div>
+      <div class="workspace-editor-actions"><button type="button" id="delete-record" class="btn danger" data-icon="trash" hidden>Delete</button><button type="button" id="cancel-record" class="btn outline">Cancel</button><button class="btn dark" data-icon="check">Save changes</button></div>
+    </form>
+    <form id="delete-confirmation" hidden>
+      <p id="delete-description">This permanently deletes the record. Type <strong>Confirm</strong> to continue.</p>
+      <p id="delete-project-note" hidden>Linked payments and costs will remain in the ledger.</p>
+      <label>Confirmation<input name="confirmation" required autocomplete="off" spellcheck="false" aria-describedby="delete-description"></label>
+      <p id="delete-error" role="alert"></p>
+      <div class="workspace-editor-actions">
+        <button type="button" class="btn outline" id="cancel-delete">Back</button>
+        <button type="submit" class="btn danger" id="confirm-delete" disabled>Delete record</button>
+      </div>
     </form>
   </dialog>
 </div>
