@@ -31,7 +31,7 @@ export const emptyCopy = {
   leads: ['No leads yet', 'Requests from your offer form will appear here.'],
   bookings: ['No bookings yet', 'Add a booking to keep track of your next client call.'],
   projects: ['No projects yet', 'Create a project here or start one from a lead.'],
-  earnings: ['No income entries yet', 'Record a payment to include it in your earnings.'],
+  earnings: ['No payments yet', 'Open a project and use Add payment. Every project payment shows up here automatically.'],
   costs: ['No costs yet', 'Add an expense to track what you spend.'],
 };
 
@@ -43,17 +43,26 @@ export const stages = {
   costs: { pending: 'Pending', settled: 'Paid', void: 'Cancelled' },
 };
 
-export const titles = { fund: 'fund deposit', bookings: 'booking', projects: 'project', earnings: 'income entry', costs: 'cost entry' };
+export const titles = { fund: 'fund deposit', bookings: 'booking', projects: 'project', earnings: 'payment', costs: 'cost entry' };
 export const lists = { leads: 'orders', bookings: 'meetings', projects: 'projects', earnings: 'ledger', costs: 'ledger' };
 export const routes = { fund: 'fund-deposits', bookings: 'meetings', projects: 'projects', earnings: 'ledger', costs: 'ledger' };
 export const billingLabels = { one_time: 'One-time', monthly: 'Monthly' };
+
+// Cost categories. Marketing ones are grouped and summed on the Costs page.
+export const costCategoryGroups = [
+  ['Marketing', { meta_ads: 'Meta Ads', google_ads: 'Google Ads', other_marketing: 'Other marketing' }],
+  ['Operations', { software: 'Software & tools', salary: 'Salary', office: 'Office & utilities', general: 'Other' }],
+];
+export const costCategories = Object.assign({}, ...costCategoryGroups.map(([, items]) => items));
+export const marketingCategories = Object.keys(costCategoryGroups[0][1]);
+export const categoryColor = { meta_ads: 'blue', google_ads: 'green', other_marketing: 'purple', software: 'gray', salary: 'orange', office: 'brown', general: 'default' };
 
 export const headers = {
   leads: ['Client', 'Business', 'Status', 'Received', 'Project'],
   bookings: ['Subject', 'Status', 'Date and time', 'Actions'],
   projects: ['Project', 'Status', 'Billing', 'Due date', 'Value', 'Received', 'Progress'],
   earnings: ['Date', 'Project / Payment', 'Client', 'Type', 'Status', 'Note', 'Amount', 'Actions'],
-  costs: ['Description', 'Amount', 'Status', 'Date', 'Project', 'Notes', 'Actions'],
+  costs: ['Description', 'Category', 'Amount', 'Status', 'Date', 'Project', 'Notes', 'Actions'],
 };
 export const moneyHeaders = ['Amount', 'Monthly recurring', 'Received', 'Value'];
 
@@ -134,7 +143,7 @@ const statusColors = {
 export const statusColor = (status) => statusColors[status] || 'gray';
 
 const headerKinds = {
-  Status: 'select', Type: 'select', Billing: 'select', 'Due date': 'date', Value: 'number', Progress: 'number', Received: 'date', 'Date and time': 'date', 'Start date': 'date', 'End / due date': 'date', Date: 'date',
+  Status: 'select', Type: 'select', Category: 'select', Billing: 'select', 'Due date': 'date', Value: 'number', Progress: 'number', Received: 'date', 'Date and time': 'date', 'Start date': 'date', 'End / due date': 'date', Date: 'date',
   Amount: 'number', 'Monthly recurring': 'number', Client: 'person', Project: 'relation', 'Project / Payment': 'relation',
 };
 export const headerKind = (label, index) => index === 0 ? 'title' : headerKinds[label] || 'text';

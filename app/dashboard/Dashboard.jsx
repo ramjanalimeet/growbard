@@ -5,7 +5,7 @@ import Icon from './Icon';
 import { ActionButton, Badge, Detail, Modal, StageSelect } from './ui';
 import { LeadDrawer, ProjectDrawer } from './Drawers';
 import {
-  api, billingLabels, canAccess, cents, clockTime, datePart, dateLabel, dhakaNow, dhakaTime, digits, emptyCopy,
+  api, billingLabels, canAccess, categoryColor, costCategories, costCategoryGroups, marketingCategories, cents, clockTime, datePart, dateLabel, dhakaNow, dhakaTime, digits, emptyCopy,
   fieldsByView, formatMoney, headerKind, headers, initials, ledgerFields, pageEmoji, statusColor, ledgerTotal, monthLabel, moneyHeaders, navGroups,
   routes, rowsFor, stages, titles, tone, tones, userSections, viewCopy, viewIcons, views,
 } from './lib';
@@ -164,8 +164,13 @@ function buildMetrics(data, current, period) {
   }
   if (current === 'costs') {
     const thisMonth = datePart(new Date().toISOString()).slice(0, 7);
+    const monthPaid = (row) => row.booked_on.startsWith(thisMonth);
+    const marketing = (status, row) => status === 'settled' && marketingCategories.includes(row.category) && monthPaid(row);
+    const meta = total('costs', (status, row) => marketing(status, row) && row.category === 'meta_ads');
+    const google = total('costs', (status, row) => marketing(status, row) && row.category === 'google_ads');
     return [
-      [monthLabel(thisMonth) + ' paid', 'calendar', '', cents(total('costs', (status, row) => status === 'settled' && row.booked_on.startsWith(thisMonth)))],
+      ['Paid this month', 'calendar', '', cents(total('costs', (status, row) => status === 'settled' && monthPaid(row))), monthLabel(thisMonth)],
+      ['Marketing this month', 'megaphone', '', cents(total('costs', marketing)), 'Meta Ads ' + cents(meta) + ' · Google Ads ' + cents(google)],
       ['Pending costs', 'clock', '', cents(total('costs', (status) => status === 'pending'))],
       ['Total paid', 'costs', '', cents(total('costs', isSettled))],
       ['Project costs', 'folder', '', cents(total('costs', (status, row) => status === 'settled' && row.project_id != null)), 'Paid costs linked to projects'],
@@ -345,14 +350,19 @@ function OverviewPanels({ data, access }) {
 
 /* ---------- Records table ---------- */
 
+export const defaultFilter = (view) => (view === 'leads' ? 'new' : 'all');
+
 function Records({ data, view, access, filter, setFilter, search, setSearch, period, setPeriod, openEditor, refresh, setStatus, onOpen }) {
   const projectFor = (id) => data.projects.find((project) => project.id === id);
   const projectName = (id) => projectFor(id)?.title || '—';
   const earnings = view === 'earnings';
+  const costs = view === 'costs';
+  const category = costs ? period : '';
+  const inCategory = (row) => !category || (category === 'marketing' ? marketingCategories.includes(row.category) : row.category === category);
   const needle = search.trim().toLowerCase();
   const rows = rowsFor(data, view).filter((row) => (filter === 'all' || row.status === filter) &&
-    (!earnings || !period || row.booked_on.startsWith(period)) &&
-    [...Object.values(row), projectName(row.project_id), projectFor(row.project_id)?.client]
+    (!earnings || !period || row.booked_on.startsWith(period)) && inCategory(row) &&
+    [...Object.values(row), projectName(row.project_id), projectFor(row.project_id)?.client, costCategories[row.category]]
       .some((value) => String(value ?? '').toLowerCase().includes(needle)));
   const count = digits.format(rows.length) + (rows.length === 1 ? ' record' : ' records');
   const received = rows.reduce((sum, row) => sum + (row.status === 'settled' ? row.amount : 0), 0);
@@ -397,26 +407,30 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
         project?.client || '', project ? billingLabels[project.billing_type] : '', <Badge key="s" view={view} status={row.status} />, row.notes,
         cents(row.amount), editButton(row)];
     }
-    return [row.title, cents(row.amount), <Badge key="s" view={view} status={row.status} />, dateLabel(row.booked_on), projectName(row.project_id), row.notes, editButton(row)];
+    return [row.title, <span key="k" className="workspace-chip" data-color={categoryColor[row.category] || 'default'}>{costCategories[row.category] || 'Other'}</span>,
+      cents(row.amount), <Badge key="s" view={view} status={row.status} />, dateLabel(row.booked_on), projectName(row.project_id), row.notes, editButton(row)];
   };
 
   const drawerView = view === 'leads' || view === 'projects';
   const actionsAllowed = !drawerView && access(view, true);
   const labels = drawerView || actionsAllowed ? headers[view] : headers[view].slice(0, -1);
   const isMoney = (label) => moneyHeaders.includes(label) && view !== 'leads';
-  const hasFilters = needle || filter !== 'all' || (earnings && period);
+  const hasFilters = needle || filter !== defaultFilter(view) || ((earnings || costs) && period);
+  const canCreate = titles[view] && view !== 'earnings' && access(view, true);
 
   let body;
   if (!rows.length) {
-    const [title, description] = hasFilters ? ['No matches', 'Try a different search or clear the filters.'] : emptyCopy[view];
+    const onlyNew = !hasFilters && filter === 'new' && rowsFor(data, view).length > 0;
+    const [title, description] = hasFilters ? ['No matches', 'Try a different search or clear the filters.']
+      : onlyNew ? ['No new leads', 'Every lead has been picked up. Open All to see them.'] : emptyCopy[view];
     body = (
       <div className="workspace-empty">
         <span className="empty-icon" aria-hidden="true"><Icon name={hasFilters ? 'search' : viewIcons[view]} /></span>
         <strong>{title}</strong>
         <p>{description}</p>
-        {hasFilters
-          ? <ActionButton label="Clear filters" onAction={() => { setSearch(''); setFilter('all'); setPeriod(''); }} />
-          : titles[view] && access(view, true) && <ActionButton label={'New ' + titles[view]} icon="plus" onAction={() => openEditor(view)} />}
+        {hasFilters || onlyNew
+          ? <ActionButton label={onlyNew ? 'Show all leads' : 'Clear filters'} onAction={() => { setSearch(''); setFilter('all'); setPeriod(''); }} />
+          : canCreate && <ActionButton label={'New ' + titles[view]} icon="plus" onAction={() => openEditor(view)} />}
       </div>
     );
   } else {
@@ -454,7 +468,7 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
       {earnings && <div className="fund-costs-heading"><h2>Payment history</h2></div>}
       <div className="workspace-toolbar">
         <div className="workspace-tabs" role="group" aria-label="Filter by status">
-          {[['all', 'All'], ...Object.entries(stages[view])].map(([key, label]) => (
+          {(view === 'leads' ? [...Object.entries(stages[view]), ['all', 'All']] : [['all', 'All'], ...Object.entries(stages[view])]).map(([key, label]) => (
             <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>
               {label}<span className="tab-count">{digits.format(key === 'all' ? rowsFor(data, view).length : rowsFor(data, view).filter((row) => row.status === key).length)}</span>
             </button>
@@ -469,12 +483,25 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
               </select>
             </label>
           )}
+          {costs && (
+            <label className="period-field">Category
+              <select value={period} onChange={(event) => setPeriod(event.target.value)}>
+                <option value="">All categories</option>
+                <option value="marketing">All marketing</option>
+                {costCategoryGroups.map(([group, items]) => (
+                  <optgroup key={group} label={group}>
+                    {Object.entries(items).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+          )}
           <div className="workspace-search-field">
             <Icon name="search" />
             <input type="search" aria-label="Search records" value={search} onChange={(event) => setSearch(event.target.value)}
-              placeholder={earnings ? 'Search earnings…' : view === 'projects' ? 'Search projects…' : 'Search…'} />
+              placeholder={earnings ? 'Search earnings…' : view === 'projects' ? 'Search projects…' : costs ? 'Search costs…' : 'Search…'} />
           </div>
-          <span aria-live="polite">{earnings ? count + ' · ' + cents(received) : count}</span>
+          <span aria-live="polite">{earnings || costs ? count + ' · ' + cents(costs ? rows.reduce((sum, row) => sum + (row.status !== 'void' ? row.amount : 0), 0) : received) : count}</span>
         </div>
       </div>
       <div className="workspace-list">{body}</div>
@@ -535,6 +562,7 @@ function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
   const { view, row, defaults = {}, requestKey } = editor;
 
   const fields = [...(fieldsByView[view] || ledgerFields)].filter(([name]) => name !== 'project_id' || (view !== 'fund' && access('projects')));
+  if (view === 'costs') fields.splice(1, 0, ['category', 'Category', 'category']);
   if (view !== 'fund') fields.push(['status', 'Status', 'status']);
   if (view !== 'bookings') fields.push(['notes', 'Notes', 'textarea', 1000]);
 
@@ -550,6 +578,19 @@ function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
         <label key={name}>{label}
           <select name={name} required={Boolean(required)} defaultValue={String(value)}>
             {options.map(([key, caption]) => <option key={key} value={key}>{caption}</option>)}
+          </select>
+        </label>
+      );
+    }
+    if (type === 'category') {
+      return (
+        <label key={name}>{label}
+          <select name={name} defaultValue={value || 'general'}>
+            {costCategoryGroups.map(([group, items]) => (
+              <optgroup key={group} label={group}>
+                {Object.entries(items).map(([key, caption]) => <option key={key} value={key}>{caption}</option>)}
+              </optgroup>
+            ))}
           </select>
         </label>
       );
@@ -628,17 +669,20 @@ function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
 
 /* ---------- Settings ---------- */
 
+const accessLevels = [['none', 'No access'], ['view', 'View'], ['edit', 'Edit']];
+
 function UserEditor({ user, onCancel, onSaved }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [password, setPassword] = useState('');
   const [reveal, setReveal] = useState(false);
+  const [levels, setLevels] = useState(() => Object.fromEntries(Object.keys(userSections).map((key) => [key, user?.permissions[key] || 'none'])));
+  const setAll = (level) => setLevels(Object.fromEntries(Object.keys(userSections).map((key) => [key, level])));
   return (
     <form className="user-editor" onSubmit={async (event) => {
       event.preventDefault();
       const fields = event.currentTarget.elements;
-      const permissions = Object.fromEntries(Object.keys(userSections).map((key) => [key, fields['permission_' + key].value]));
-      const body = { username: fields.username.value, password, active: fields.active.checked, permissions };
+      const body = { username: fields.username.value, password, active: fields.active.checked, permissions: levels };
       setBusy(true);
       setError('');
       try {
@@ -647,34 +691,55 @@ function UserEditor({ user, onCancel, onSaved }) {
       } catch (failure) { setError(failure.message); }
       finally { setBusy(false); }
     }}>
-      <h3>{user ? 'Edit user' : 'Add user'}</h3>
-      <div className="user-credentials">
-        <label>Username<input name="username" required minLength={3} maxLength={32} autoComplete="off" autoCapitalize="none" defaultValue={user?.username || ''} autoFocus /></label>
-        <div>
-          <label>Password<input name="password" type={reveal ? 'text' : 'password'} minLength={12} maxLength={128} autoComplete="new-password"
-            required={!user} value={password} onChange={(event) => setPassword(event.target.value)}
-            placeholder={user ? 'Leave blank to keep the current password' : 'At least 12 characters'} /></label>
-          <button type="button" className="btn outline" id="generate-password" onClick={() => { setPassword(crypto.randomUUID()); setReveal(true); }}>Generate password</button>
+      <div className="user-editor-head">
+        <button type="button" className="btn ghost small" onClick={onCancel}><Icon name="arrow" />Back</button>
+        <h3>{user ? 'Edit ' + user.username : 'Add a team member'}</h3>
+      </div>
+      <div className="settings-card">
+        <div className="settings-card-head"><strong>Sign-in details</strong><small>They use these to open the dashboard.</small></div>
+        <div className="user-credentials">
+          <label>Username<input name="username" required minLength={3} maxLength={32} autoComplete="off" autoCapitalize="none" defaultValue={user?.username || ''} autoFocus /></label>
+          <label>Password
+            <span className="password-field">
+              <input name="password" type={reveal ? 'text' : 'password'} minLength={12} maxLength={128} autoComplete="new-password"
+                required={!user} value={password} onChange={(event) => setPassword(event.target.value)}
+                placeholder={user ? 'Leave blank to keep current' : 'At least 12 characters'} />
+              <button type="button" className="password-toggle" onClick={() => setReveal((value) => !value)}>{reveal ? 'Hide' : 'Show'}</button>
+            </span>
+          </label>
+        </div>
+        <div className="user-credentials-foot">
+          <button type="button" className="btn outline small" id="generate-password" onClick={() => { setPassword(crypto.randomUUID()); setReveal(true); }}>Generate strong password</button>
+          <label className="switch"><input name="active" type="checkbox" defaultChecked={user?.active ?? true} /><span aria-hidden="true" />Can sign in</label>
         </div>
       </div>
-      <fieldset className="user-permissions">
-        <legend>Section permissions</legend>
-        <p>Can edit allows adding, updating, and deleting records where available.</p>
-        <div id="user-permissions">
-          {Object.entries(userSections).map(([key, name]) => (
-            <label key={key}>{name}
-              <select name={'permission_' + key} defaultValue={user?.permissions[key] || 'none'}>
-                <option value="none">No access</option><option value="view">View only</option><option value="edit">Can edit</option>
-              </select>
-            </label>
-          ))}
+      <div className="settings-card">
+        <div className="settings-card-head">
+          <span><strong>Section access</strong><small>Edit lets them add, change and delete records.</small></span>
+          <span className="bulk-access">Set all:
+            {accessLevels.map(([level, label]) => <button key={level} type="button" onClick={() => setAll(level)}>{label}</button>)}
+          </span>
         </div>
-      </fieldset>
-      <label className="user-active"><input name="active" type="checkbox" defaultChecked={user?.active ?? true} /> Allow account to sign in</label>
+        <ul className="access-list">
+          {Object.entries(userSections).map(([key, name]) => (
+            <li key={key}>
+              <span className="access-name"><Icon name={viewIcons[key] || 'page'} />{name}</span>
+              <span className="segmented" role="radiogroup" aria-label={name + ' access'}>
+                {accessLevels.map(([level, label]) => (
+                  <label key={level} className={levels[key] === level ? 'is-on' : undefined} data-level={level}>
+                    <input type="radio" name={'permission_' + key} value={level} checked={levels[key] === level}
+                      onChange={() => setLevels((current) => ({ ...current, [key]: level }))} />{label}
+                  </label>
+                ))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
       <p id="user-editor-error" role="alert">{error}</p>
       <div className="workspace-editor-actions">
         <button type="button" className="btn outline" onClick={onCancel}>Cancel</button>
-        <button type="submit" className="btn dark" disabled={busy}>Save user</button>
+        <button type="submit" className="btn dark" disabled={busy}><Icon name="check" />{user ? 'Save changes' : 'Add user'}</button>
       </div>
     </form>
   );
@@ -686,69 +751,118 @@ function SettingsDialog({ data, onClose, onLogout }) {
   const [usersStatus, setUsersStatus] = useState('');
   const [editing, setEditing] = useState(undefined);
   const owner = data.actor.owner;
+  const role = owner ? 'Owner' : 'Team member';
 
   const loadUsers = useCallback(async () => {
     setUsersStatus('Loading users…');
     try {
       const result = await api('users');
       setUsers(result.users);
-      setUsersStatus(result.users.length ? '' : 'No team users yet.');
+      setUsersStatus('');
     } catch (error) { setUsersStatus(error.message); }
   }, []);
 
   useEffect(() => { if (panel === 'users' && owner) loadUsers(); }, [panel, owner, loadUsers]);
 
+  const navItem = (key, icon, label) => (
+    <button type="button" aria-pressed={panel === key} onClick={() => { setPanel(key); setEditing(undefined); }}>
+      <Icon name={icon} /><span>{label}</span>
+    </button>
+  );
+  const sectionsFor = (user) => Object.entries(user.permissions).filter(([, level]) => level !== 'none');
+
   return (
-    <>
-      <div className="dialog-heading">
-        <h2 id="settings-title">Settings</h2>
-        <button type="button" className="btn outline icon-only" aria-label="Close settings" onClick={onClose}><Icon name="close" /></button>
-      </div>
-      <div className="settings-profile">
-        <span className="user-avatar is-large">{initials(data.actor.username)}</span>
-        <div><strong>{data.actor.username}</strong><small>{owner ? 'Owner' : 'Team member'} · Asia/Dhaka</small></div>
-      </div>
-      <div className="settings-tabs" role="group" aria-label="Settings sections">
-        <button type="button" aria-pressed={panel === 'general'} onClick={() => setPanel('general')}>General</button>
-        {owner && <button type="button" aria-pressed={panel === 'users'} onClick={() => setPanel('users')}>Users</button>}
-      </div>
-      {panel === 'general' || !owner ? (
-        <section className="settings-panel" aria-label="General settings">
-          <dl className="settings-account">
-            <div><dt>Signed in as</dt><dd>{data.actor.username}</dd></div>
-            <div><dt>Account</dt><dd>{owner ? 'Owner' : 'Team member'}</dd></div>
-            <div><dt>Time zone</dt><dd>Asia/Dhaka</dd></div>
-          </dl>
-          <div className="workspace-editor-actions">
-            <a href="/offer" className="btn outline"><Icon name="external" />View website</a>
-            <button type="button" className="btn outline" onClick={onLogout}><Icon name="logout" />Sign out</button>
-          </div>
-        </section>
-      ) : (
-        <section className="settings-panel" aria-label="User accounts">
-          <div className="settings-users-heading"><h3>User access</h3>
-            <button type="button" className="btn dark" onClick={() => setEditing(null)}><Icon name="plus" />Add user</button></div>
-          <p id="users-status" role="status">{usersStatus}</p>
-          {editing === undefined ? (
-            <ul className="user-list">
-              {(users || []).map((user) => {
-                const sections = Object.keys(user.permissions).length;
-                return (
-                  <li key={user.id}>
-                    <span className="user-avatar">{initials(user.username)}</span>
-                    <div><strong>{user.username}</strong><small>{(user.active ? 'Active' : 'Disabled') + ' · ' + sections + (sections === 1 ? ' section' : ' sections')}</small></div>
-                    <button type="button" className="btn outline" onClick={() => setEditing(user)}><Icon name="edit" />Edit user</button>
+    <div className="settings-layout">
+      <nav className="settings-nav" aria-label="Settings sections">
+        <div className="settings-nav-profile">
+          <span className="user-avatar">{initials(data.actor.username)}</span>
+          <span><strong>{data.actor.username}</strong><small>{role}</small></span>
+        </div>
+        <p className="settings-nav-label">Account</p>
+        {navItem('general', 'user', 'My account')}
+        <p className="settings-nav-label">Workspace</p>
+        {navItem('workspace', 'settings', 'General')}
+        {owner && navItem('users', 'users', 'Members')}
+      </nav>
+      <div className="settings-main">
+        <div className="settings-main-head">
+          <h2 id="settings-title">{panel === 'users' ? 'Members' : panel === 'workspace' ? 'Workspace' : 'My account'}</h2>
+          <button type="button" className="btn ghost icon-only" aria-label="Close settings" onClick={onClose}><Icon name="close" /></button>
+        </div>
+        {panel === 'general' && (
+          <section className="settings-panel" aria-label="My account">
+            <div className="settings-hero">
+              <span className="user-avatar is-large">{initials(data.actor.username)}</span>
+              <div><strong>{data.actor.username}</strong><small>Signed in to Growbard</small></div>
+              <span className="workspace-chip" data-color={owner ? 'purple' : 'blue'}>{role}</span>
+            </div>
+            <div className="settings-card">
+              <div className="settings-row"><span><strong>Username</strong><small>Used to sign in to the dashboard.</small></span><code>{data.actor.username}</code></div>
+              <div className="settings-row"><span><strong>Role</strong><small>{owner ? 'Full access to every section and team members.' : 'Access is set by the workspace owner.'}</small></span><span>{role}</span></div>
+            </div>
+            <div className="settings-card is-danger">
+              <div className="settings-row"><span><strong>Sign out</strong><small>End your session on this device.</small></span>
+                <button type="button" className="btn outline small danger-text" onClick={onLogout}><Icon name="logout" />Sign out</button></div>
+            </div>
+          </section>
+        )}
+        {panel === 'workspace' && (
+          <section className="settings-panel" aria-label="Workspace">
+            <div className="settings-hero">
+              <img src="/assets/growbard-mark.svg" alt="" width="46" height="46" />
+              <div><strong>Growbard</strong><small>Leads, projects and finance in one place</small></div>
+            </div>
+            <div className="settings-card">
+              <div className="settings-row"><span><strong>Time zone</strong><small>All dates and times show in this zone.</small></span><span>Asia/Dhaka (GMT+6)</span></div>
+              <div className="settings-row"><span><strong>Currency</strong><small>Used for projects, payments and costs.</small></span><span>Bangladeshi taka (৳)</span></div>
+              <div className="settings-row"><span><strong>Database</strong><small>Cloudflare D1</small></span><code>growbard</code></div>
+            </div>
+            <div className="settings-card">
+              <div className="settings-row"><span><strong>Website</strong><small>The public offer page where leads come from.</small></span>
+                <a href="/offer" className="btn outline small"><Icon name="external" />View website</a></div>
+            </div>
+          </section>
+        )}
+        {panel === 'users' && owner && (
+          <section className="settings-panel" aria-label="Members">
+            {editing === undefined ? (
+              <>
+                <div className="settings-users-heading">
+                  <p>Give your team their own sign-in and choose what each person can see.</p>
+                  <button type="button" className="btn dark small" onClick={() => setEditing(null)}><Icon name="plus" />Add user</button>
+                </div>
+                <p id="users-status" role="status">{usersStatus}</p>
+                <ul className="member-list">
+                  <li className="is-owner">
+                    <span className="user-avatar">{initials(data.actor.username)}</span>
+                    <span className="member-main"><strong>{data.actor.username}</strong><small>Full access</small></span>
+                    <span className="workspace-chip" data-color="purple">Owner</span>
                   </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <UserEditor key={editing?.id ?? 'new'} user={editing} onCancel={() => setEditing(undefined)}
-              onSaved={async () => { setEditing(undefined); await loadUsers(); }} />
-          )}
-        </section>
-      )}
-    </>
+                  {(users || []).map((user) => {
+                    const sections = sectionsFor(user);
+                    return (
+                      <li key={user.id}>
+                        <span className="user-avatar">{initials(user.username)}</span>
+                        <span className="member-main"><strong>{user.username}</strong>
+                          <small>{!sections.length ? 'No sections yet' : sections.length > 3
+                            ? sections.length + ' sections · ' + sections.filter(([, level]) => level === 'edit').length + ' can edit'
+                            : sections.map(([key, level]) => userSections[key] + (level === 'edit' ? ' · edit' : '')).join(', ')}</small></span>
+                        <span className="workspace-chip" data-color={user.active ? 'green' : 'gray'}>{user.active ? 'Active' : 'Disabled'}</span>
+                        <button type="button" className="btn outline small" onClick={() => setEditing(user)}><Icon name="edit" />Edit</button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {users && !users.length && <p className="settings-empty">No team members yet. Add one to share the dashboard.</p>}
+              </>
+            ) : (
+              <UserEditor key={editing?.id ?? 'new'} user={editing} onCancel={() => setEditing(undefined)}
+                onSaved={async () => { setEditing(undefined); await loadUsers(); }} />
+            )}
+          </section>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -806,7 +920,7 @@ export default function Dashboard() {
   useEffect(() => {
     const sync = (initial) => {
       setView(hashView());
-      setFilter('all');
+      setFilter(pendingSearch.current ? 'all' : defaultFilter(hashView()));
       setPeriod('');
       setSearch(pendingSearch.current);
       pendingSearch.current = '';
@@ -908,7 +1022,7 @@ export default function Dashboard() {
     return { mode: 'monthly', year: date.getUTCFullYear(), month: date.getUTCMonth() };
   });
 
-  const showAdd = titles[current] && access(current, true);
+  const showAdd = titles[current] && current !== 'earnings' && access(current, true);
   const openRecord = (view, row) => setDrawer({ type: view, id: view === 'leads' ? row.reference : row.id });
   const drawerLead = drawer?.type === 'leads' && access('leads') ? data.orders.find((row) => row.reference === drawer.id) : undefined;
   const drawerProject = drawer?.type === 'projects' && access('projects') ? data.projects.find((row) => row.id === drawer.id) : undefined;
