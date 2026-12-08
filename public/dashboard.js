@@ -61,6 +61,13 @@ let current = 'overview';
 let filter = 'all';
 let period = '';
 let overviewPeriod = 'monthly';
+const initialOverviewDate = new Date(Date.now() + 21_600_000);
+let overviewYear = initialOverviewDate.getUTCFullYear();
+let overviewMonth = initialOverviewDate.getUTCMonth();
+
+function overviewMonthKey() {
+  return overviewYear + '-' + String(overviewMonth + 1).padStart(2, '0');
+}
 let editing;
 
 function el(tag, value, classes) {
@@ -308,8 +315,7 @@ function metrics() {
     ];
   }
   const monthly = overviewPeriod === 'monthly';
-  const today = datePart(new Date().toISOString());
-  const prefix = today.slice(0, monthly ? 7 : 4);
+  const prefix = monthly ? overviewMonthKey() : String(overviewYear);
   const label = monthly ? 'this month' : 'this year';
   const selected = (value) => Boolean(value?.startsWith(prefix));
   const income = ledgerTotal('earnings', (status, row) => status === 'settled' && selected(row.booked_on));
@@ -345,34 +351,56 @@ function chartNode(tag, attributes, label) {
   return node;
 }
 
+function renderOverviewControls() {
+  const values = { monthly:monthLabel(overviewMonthKey()), yearly:'Year · ' + overviewYear };
+  for (const tab of document.querySelectorAll('[data-period]')) {
+    const mode = tab.dataset.period;
+    tab.textContent = values[mode];
+    tab.setAttribute('aria-pressed', String(overviewPeriod === mode));
+  }
+}
+
 function renderIncomeChart() {
-  const year = datePart(new Date().toISOString()).slice(0,4);
-  $('#income-chart-year').textContent = year + ' · BDT';
+  const year = overviewYear;
+  $('#income-chart-year').textContent = 'INCOME · ' + year;
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const amounts = months.map((_, index) => {
     const prefix = year + '-' + String(index + 1).padStart(2, '0');
     return ledgerTotal('earnings', (status, row) => status === 'settled' && row.booked_on.startsWith(prefix)) / 100;
   });
+  const monthly = overviewPeriod === 'monthly';
+  const selectedAmount = monthly ? amounts[overviewMonth] : amounts.reduce((sum, value) => sum + value, 0);
+  const selection = monthly ? monthLabel(overviewMonthKey()) : String(year);
+  $('#income-chart-selection').textContent = selection + ': ' + money.format(selectedAmount);
   const peak = Math.max(...amounts, 1);
-  const step = 10 ** Math.floor(Math.log10(peak / 4));
-  const unit = Math.ceil(peak / (4 * step)) * step;
-  const baseline = 194;
+  const compact = new Intl.NumberFormat('en-GB', { notation:'compact', maximumFractionDigits:1 });
   const chart = chartNode('svg', {
-    viewBox:'0 0 760 225', role:'img',
+    viewBox:'0 0 864 186', role:'img',
     'aria-label':year + ' monthly income in Bangladeshi taka. ' +
       months.map((name,index) => name + ' ' + money.format(amounts[index])).join(', '),
   });
-  for (let tick = 0; tick <= 4; tick++) {
-    const y = baseline - tick * 43;
-    chart.append(chartNode('line', {x1:96,x2:742,y1:y,y2:y,class:'income-gridline'}),
-      chartNode('text', {x:87,y:y+4,'text-anchor':'end',class:'income-axis'}, money.format(tick * unit)));
-  }
+  const top = 22;
+  const baseline = 162;
   months.forEach((name,index) => {
-    const x = 99 + index * 54;
-    const height = Math.max(1, amounts[index] / (unit * 4) * 172);
-    const bar = chartNode('rect', {x:x+11,y:baseline-height,width:32,height,rx:4,class:'income-bar'});
-    bar.append(chartNode('title', {}, name + ': ' + money.format(amounts[index])));
-    chart.append(bar, chartNode('text', {x:x+27,y:216,'text-anchor':'middle',class:'income-axis'}, name));
+    const amount = amounts[index];
+    const x = 13 + index * 72;
+    const selected = monthly && index === overviewMonth;
+    const track = chartNode('rect', {
+      x,y:top,width:46,height:baseline-top,rx:6,class:'income-track' + (selected ? ' is-selected' : ''),
+    });
+    const group = chartNode('g', {});
+    group.append(chartNode('title', {}, name + ': ' + money.format(amount)), track);
+    if (amount > 0) {
+      const height = Math.max(3, amount / peak * (baseline - top));
+      group.append(chartNode('rect', {x,y:baseline-height,width:46,height,rx:5,class:'income-bar'}));
+      const full = money.format(amount);
+      group.append(chartNode('text', {x:x+23,y:14,'text-anchor':'middle',class:'income-value'},
+        full.length > 9 ? '৳' + compact.format(amount) : full));
+    }
+    group.append(chartNode('text', {
+      x:x+23,y:178,'text-anchor':'middle',class:'income-axis' + (selected ? ' is-selected' : ''),
+    }, name));
+    chart.append(group);
   });
   $('#income-chart-plot').replaceChildren(chart);
 }
@@ -387,7 +415,10 @@ function render() {
   $('.workspace-top').hidden = overview;
   $('#income-chart').hidden = !overview;
   $('#overview-period').hidden = !overview;
-  if (overview) renderIncomeChart();
+  if (overview) {
+    renderOverviewControls();
+    renderIncomeChart();
+  }
   $('#payment-history-heading').hidden = !earnings;
   $('#period-field').hidden = !earnings;
   $('#record-search').placeholder = earnings ? 'Search earnings…' : current === 'projects' ? 'Search projects…' : 'Search…';
@@ -590,7 +621,21 @@ deleteForm.onsubmit = async (event) => {
 for (const tab of document.querySelectorAll('[data-period]')) {
   tab.onclick = () => {
     overviewPeriod = tab.dataset.period;
-    for (const option of document.querySelectorAll('[data-period]')) option.setAttribute('aria-pressed', String(option === tab));
+    render();
+  };
+}
+for (const arrow of document.querySelectorAll('[data-step]')) {
+  arrow.onclick = () => {
+    const step = Number(arrow.dataset.step);
+    if (arrow.dataset.unit === 'year') {
+      overviewYear += step;
+      overviewPeriod = 'yearly';
+    } else {
+      const date = new Date(Date.UTC(overviewYear, overviewMonth + step, 1));
+      overviewYear = date.getUTCFullYear();
+      overviewMonth = date.getUTCMonth();
+      overviewPeriod = 'monthly';
+    }
     render();
   };
 }

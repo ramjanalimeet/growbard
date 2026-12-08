@@ -43,15 +43,26 @@
     <div class="workspace-heading">
       <h1 id="view-title" class="workspace-page-label" tabindex="-1"></h1>
       <div id="overview-period" class="overview-period" role="group" aria-label="Overview period" hidden>
-        <button type="button" data-period="monthly" aria-pressed="true">Monthly</button>
-        <button type="button" data-period="yearly" aria-pressed="false">Yearly</button>
+        <div class="period-stepper" role="group" aria-label="Month">
+          <button type="button" data-step="-1" data-unit="month" class="period-arrow" aria-label="Previous month">←</button>
+          <button type="button" data-period="monthly" aria-pressed="true"></button>
+          <button type="button" data-step="1" data-unit="month" class="period-arrow" aria-label="Next month">→</button>
+        </div>
+        <div class="period-stepper" role="group" aria-label="Year">
+          <button type="button" data-step="-1" data-unit="year" class="period-arrow" aria-label="Previous year">←</button>
+          <button type="button" data-period="yearly" aria-pressed="false"></button>
+          <button type="button" data-step="1" data-unit="year" class="period-arrow" aria-label="Next year">→</button>
+        </div>
       </div>
       <button type="button" id="new-record" class="btn dark" data-icon="plus" hidden><span></span></button>
     </div>
     <p id="dashboard-status" role="status"></p>
     <section id="metrics" class="workspace-metrics" aria-label="Business summary" hidden></section>
     <section id="income-chart" class="workspace-records income-chart" aria-labelledby="income-chart-title" hidden>
-      <div class="fund-costs-heading"><h2 id="income-chart-title">Monthly income</h2><span id="income-chart-year"></span></div>
+      <div class="income-chart-heading">
+        <div><p id="income-chart-year"></p><h2 id="income-chart-title">January to December</h2><p>Income received by month</p></div>
+        <strong id="income-chart-selection"></strong>
+      </div>
       <div id="income-chart-plot" class="income-chart-plot"></div>
     </section>
     <section id="records" class="workspace-records" aria-label="Records">
