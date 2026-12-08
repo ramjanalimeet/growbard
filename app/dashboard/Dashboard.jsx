@@ -576,6 +576,15 @@ function FundHistory({ deposits }) {
   );
 }
 
+const dialogCopy = {
+  costs: 'Track an expense, from ad spend to software.',
+  earnings: 'Record a payment received for a project.',
+  projects: 'Set up the project, its billing and value.',
+  bookings: 'Schedule a call or meeting in Dhaka time.',
+  fund: 'Add money put into the company.',
+};
+const fullWidthFields = ['title', 'notes', 'status', 'starts'];
+
 function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -583,37 +592,57 @@ function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
   const [confirmation, setConfirmation] = useState('');
   const [deleteError, setDeleteError] = useState('');
   const { view, row, defaults = {}, requestKey } = editor;
+  const project = view === 'projects';
 
   const fields = [...(fieldsByView[view] || ledgerFields)].filter(([name]) => name !== 'project_id' || (view !== 'fund' && access('projects')));
   if (view === 'costs') fields.splice(1, 0, ['category', 'Category', 'category']);
   if (view !== 'fund') fields.push(['status', 'Status', 'status']);
   if (view !== 'bookings') fields.push(['notes', 'Notes', 'textarea', 1000]);
+  const [statusValue, setStatusValue] = useState(() => row?.status || defaults.status || (project ? 'planned' : Object.keys(stages[view] || { x: 1 })[0]));
 
   const title = deleting ? 'Delete ' + titles[view] : view === 'fund' ? 'Add fund' : (row ? 'Edit ' : 'New ') + titles[view];
+  const subtitle = deleting ? 'This cannot be undone.' : row ? (row.title || '') : dialogCopy[view];
 
   const field = ([name, label, type, max, required]) => {
     let value = row?.[name] ?? defaults[name] ?? '';
-    if (['status', 'project', 'billing'].includes(type)) {
-      const options = type === 'status' ? Object.entries(stages[view]) : type === 'billing' ? Object.entries(billingLabels)
-        : [['', 'Select a project'], ...data.projects.map((project) => [project.id, project.title])];
-      value ||= view === 'projects' && type === 'status' ? 'planned' : options[0][0];
+    const wide = fullWidthFields.includes(name) || type === 'textarea' || (name === 'project_id' && view !== 'costs');
+    const caption = <span className="field-label">{label}{required ? <i aria-hidden="true">*</i> : null}</span>;
+    if (type === 'status') {
       return (
-        <label key={name}>{label}
-          <select name={name} required={Boolean(required)} defaultValue={String(value)}>
-            {options.map(([key, caption]) => <option key={key} value={key}>{caption}</option>)}
-          </select>
-        </label>
+        <fieldset key={name} className="field is-wide status-field">
+          <legend className="field-label">{label}</legend>
+          <div className="status-options" role="radiogroup">
+            {Object.entries(stages[view]).map(([key, text]) => (
+              <label key={key} className={statusValue === key ? 'is-on' : undefined} data-color={statusColor(key)}>
+                <input type="radio" name="status" value={key} checked={statusValue === key} onChange={() => setStatusValue(key)} />
+                <span className="status-dot" aria-hidden="true" />{text}
+              </label>
+            ))}
+          </div>
+        </fieldset>
       );
     }
     if (type === 'category') {
       return (
-        <label key={name}>{label}
+        <label key={name} className="field">{caption}
           <select name={name} defaultValue={value || 'general'}>
             {costCategoryGroups.map(([group, items]) => (
               <optgroup key={group} label={group}>
-                {Object.entries(items).map(([key, caption]) => <option key={key} value={key}>{caption}</option>)}
+                {Object.entries(items).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
               </optgroup>
             ))}
+          </select>
+        </label>
+      );
+    }
+    if (type === 'project' || type === 'billing') {
+      const options = type === 'billing' ? Object.entries(billingLabels)
+        : [['', 'No project'], ...data.projects.map((item) => [item.id, item.title])];
+      value ||= options[0][0];
+      return (
+        <label key={name} className={'field' + (wide ? ' is-wide' : '')}>{caption}
+          <select name={name} required={Boolean(required)} defaultValue={String(value)}>
+            {options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
           </select>
         </label>
       );
@@ -622,22 +651,36 @@ function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
     if (name === 'starts') value = datePart(row?.starts);
     if (name === 'booked_on' && !row) value = datePart(new Date().toISOString()).slice(0, 10);
     const common = { name, required: Boolean(required), defaultValue: value, maxLength: max || undefined };
+    if (type === 'textarea') {
+      return <label key={name} className="field is-wide">{caption}<textarea rows={3} placeholder="Optional details" {...common} /></label>;
+    }
+    if (type === 'number') {
+      return (
+        <label key={name} className="field">{caption}
+          <span className="money-input"><span aria-hidden="true">৳</span>
+            <input type="number" inputMode="decimal" {...common} min={name === 'amount' ? '0.01' : '0'} step="0.01" placeholder="0.00" /></span>
+        </label>
+      );
+    }
     return (
-      <label key={name}>{label}
-        {type === 'textarea' ? <textarea rows={3} {...common} />
-          : <input type={type} {...common} min={type === 'number' ? (name === 'amount' ? '0.01' : '0') : undefined} step={type === 'number' ? '0.01' : undefined} />}
+      <label key={name} className={'field' + (wide ? ' is-wide' : '')}>{caption}
+        <input type={type} {...common} placeholder={name === 'title' ? (view === 'costs' ? 'e.g. Meta Ads — December campaign' : view === 'bookings' ? 'e.g. Discovery call with client' : view === 'projects' ? 'e.g. Website redesign' : view === 'fund' ? 'e.g. Owner investment' : 'e.g. Advance payment') : name === 'client' ? 'Client or business name' : undefined} />
       </label>
     );
   };
 
   return (
-    <>
-      <div className="dialog-heading">
-        <h2 id="record-title">{title}</h2>
-        <button type="button" className="btn outline icon-only" aria-label="Close dialog" onClick={onClose}><Icon name="close" /></button>
+    <div className={'record-dialog' + (deleting ? ' is-deleting' : '')}>
+      <div className="record-head">
+        <span className="record-head-icon" data-tone={deleting ? 'danger' : tones[viewIcons[view]] || 'slate'}><Icon name={deleting ? 'trash' : viewIcons[view] || 'page'} /></span>
+        <div className="record-head-text">
+          <h2 id="record-title">{title}</h2>
+          {subtitle && <p>{subtitle}</p>}
+        </div>
+        <button type="button" className="btn ghost icon-only" aria-label="Close dialog" onClick={onClose}><Icon name="close" /></button>
       </div>
       {!deleting ? (
-        <form onSubmit={async (event) => {
+        <form className="record-form" onSubmit={async (event) => {
           event.preventDefault();
           const body = Object.fromEntries(new FormData(event.currentTarget));
           const route = routes[view];
@@ -653,16 +696,19 @@ function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
           } catch (failure) { setError(failure.message); }
           finally { setBusy(false); }
         }}>
-          <div className="record-fields">{fields.map(field)}</div>
-          <p id="record-error" role="alert">{error}</p>
-          <div className="workspace-editor-actions">
-            {row?.id && view !== 'projects' && <button type="button" className="btn danger" onClick={() => { setDeleting(true); setConfirmation(''); setDeleteError(''); }}><Icon name="trash" />Delete</button>}
+          <div className="record-body">
+            <div className="record-fields">{fields.map(field)}</div>
+            <p id="record-error" role="alert">{error}</p>
+          </div>
+          <div className="record-foot">
+            {row?.id && !project && <button type="button" className="btn ghost danger-text" onClick={() => { setDeleting(true); setConfirmation(''); setDeleteError(''); }}><Icon name="trash" />Delete</button>}
+            <span className="record-foot-spacer" />
             <button type="button" className="btn outline" onClick={onClose}>Cancel</button>
-            <button className="btn dark" disabled={busy}><Icon name="check" />Save changes</button>
+            <button className="btn dark" disabled={busy}>{busy ? <span className="spinner" aria-hidden="true" /> : <Icon name="check" />}{row ? 'Save changes' : view === 'fund' ? 'Add fund' : 'Create'}</button>
           </div>
         </form>
       ) : (
-        <form id="delete-confirmation" onSubmit={async (event) => {
+        <form id="delete-confirmation" className="record-form" onSubmit={async (event) => {
           event.preventDefault();
           if (confirmation !== 'Confirm') return;
           setBusy(true);
@@ -675,18 +721,25 @@ function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
           } catch (failure) { setDeleteError(failure.message); }
           finally { setBusy(false); }
         }}>
-          <p id="delete-description">This permanently deletes the record. Type <strong>Confirm</strong> to continue.</p>
-          {view === 'projects' && <p>Linked payments and costs will remain in the ledger.</p>}
-          <label>Confirmation<input autoFocus required autoComplete="off" spellCheck={false} aria-describedby="delete-description"
-            value={confirmation} disabled={busy} onChange={(event) => setConfirmation(event.target.value)} /></label>
-          <p id="delete-error" role="alert">{deleteError}</p>
-          <div className="workspace-editor-actions">
+          <div className="record-body">
+            <div className="delete-summary">
+              <strong>{row.title}</strong>
+              {row.amount != null && <span>{cents(row.amount)}</span>}
+            </div>
+            <p id="delete-description">This permanently deletes the record. Type <strong>Confirm</strong> to continue.</p>
+            <label className="field is-wide"><span className="field-label">Confirmation</span>
+              <input autoFocus required autoComplete="off" spellCheck={false} aria-describedby="delete-description" placeholder="Confirm"
+                value={confirmation} disabled={busy} onChange={(event) => setConfirmation(event.target.value)} /></label>
+            <p id="delete-error" role="alert">{deleteError}</p>
+          </div>
+          <div className="record-foot">
             <button type="button" className="btn outline" onClick={() => setDeleting(false)}>Back</button>
-            <button type="submit" className="btn danger" disabled={busy || confirmation !== 'Confirm'}>Delete record</button>
+            <span className="record-foot-spacer" />
+            <button type="submit" className="btn danger" disabled={busy || confirmation !== 'Confirm'}><Icon name="trash" />Delete record</button>
           </div>
         </form>
       )}
-    </>
+    </div>
   );
 }
 
@@ -1183,7 +1236,7 @@ export default function Dashboard() {
           <SettingsDialog data={data} onClose={() => setSettingsOpen(false)} onLogout={logout} />
         </Modal>
 
-        <Modal open={Boolean(editor)} onClose={() => setEditor(null)} labelledBy="record-title">
+        <Modal open={Boolean(editor)} onClose={() => setEditor(null)} className="record-modal" labelledBy="record-title">
           {editor && <RecordDialog key={editor.key} editor={editor} data={data} access={access} onClose={() => setEditor(null)} refresh={refresh} setStatus={setStatus} />}
         </Modal>
       </div>
