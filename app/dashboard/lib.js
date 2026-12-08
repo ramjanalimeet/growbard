@@ -1,0 +1,121 @@
+export const views = {
+  overview: 'Home', leads: 'Leads', bookings: 'Bookings', offer: 'Landing Page',
+  projects: 'Projects', earnings: 'Earnings', fund: 'Company Fund', costs: 'Costs',
+};
+
+export const viewCopy = {
+  overview: "Here's what's happening across Growbard.",
+  leads: 'Requests from your offer page and where each one stands.',
+  bookings: 'Client calls and meetings, shown in Dhaka time.',
+  offer: 'Edit the hero content of your public offer page.',
+  projects: 'Every client project with its billing and payments.',
+  earnings: 'Income received and payments still pending.',
+  fund: 'Your available company balance and manual deposits.',
+  costs: 'Expenses paid and still pending.',
+};
+
+export const viewIcons = {
+  overview: 'home', leads: 'inbox', bookings: 'calendar', offer: 'page',
+  projects: 'folder', earnings: 'earnings', fund: 'balance', costs: 'costs',
+};
+
+export const navGroups = [
+  { label: null, items: ['overview', 'leads', 'bookings', 'offer'] },
+  { label: 'Projects', items: ['projects', 'earnings'] },
+  { label: 'Finance', items: ['fund', 'costs'] },
+];
+
+export const tones = { inbox: 'blue', calendar: 'violet', folder: 'amber', earnings: 'green', costs: 'rose', balance: 'teal', clock: 'slate', page: 'slate', home: 'green' };
+
+export const emptyCopy = {
+  leads: ['No leads yet', 'Requests from your offer form will appear here.'],
+  bookings: ['No bookings yet', 'Add a booking to keep track of your next client call.'],
+  projects: ['No projects yet', 'Create a project here or start one from a lead.'],
+  earnings: ['No income entries yet', 'Record a payment to include it in your earnings.'],
+  costs: ['No costs yet', 'Add an expense to track what you spend.'],
+};
+
+export const stages = {
+  leads: { new: 'New', contacted: 'Contacted', in_progress: 'In progress', completed: 'Completed', closed: 'Closed' },
+  bookings: { scheduled: 'Scheduled', done: 'Completed', cancelled: 'Cancelled' },
+  projects: { active: 'Active', planned: 'Pending', paused: 'Paused', review: 'In review', completed: 'Completed', archived: 'Archived' },
+  earnings: { pending: 'Pending', settled: 'Received', void: 'Cancelled' },
+  costs: { pending: 'Pending', settled: 'Paid', void: 'Cancelled' },
+};
+
+export const titles = { fund: 'fund deposit', bookings: 'booking', projects: 'project', earnings: 'income entry', costs: 'cost entry' };
+export const lists = { leads: 'orders', bookings: 'meetings', projects: 'projects', earnings: 'ledger', costs: 'ledger' };
+export const routes = { fund: 'fund-deposits', bookings: 'meetings', projects: 'projects', earnings: 'ledger', costs: 'ledger' };
+export const billingLabels = { one_time: 'One-time', monthly: 'Monthly' };
+
+export const headers = {
+  leads: ['Client', 'Business', 'Status', 'Received', 'Message / Reference', 'Actions'],
+  bookings: ['Subject', 'Status', 'Date and time', 'Actions'],
+  projects: ['Project', 'Client', 'Status', 'Type', 'Start date', 'End / due date', 'Monthly recurring', 'Received', 'Actions'],
+  earnings: ['Date', 'Project / Payment', 'Client', 'Type', 'Status', 'Note', 'Amount', 'Actions'],
+  costs: ['Description', 'Amount', 'Status', 'Date', 'Project', 'Notes', 'Actions'],
+};
+export const moneyHeaders = ['Amount', 'Monthly recurring', 'Received'];
+
+export const userSections = {
+  leads: 'Leads', bookings: 'Bookings', projects: 'Projects', earnings: 'Earnings',
+  costs: 'Costs', fund: 'Company Fund', offer: 'Landing Page',
+};
+
+export const fieldsByView = {
+  bookings: [['title', 'Booking subject', 'text', 120, true], ['starts', 'Date and time (Dhaka)', 'datetime-local', 0, true]],
+  projects: [['title', 'Project name', 'text', 120, true], ['client', 'Client', 'text', 100],
+    ['billing_type', 'Billing type', 'billing'], ['starts_on', 'Start date', 'date'], ['due', 'End / due date', 'date'],
+    ['monthly_rate', 'Monthly rate (BDT)', 'number'], ['estimated_value', 'Estimated project value (BDT)', 'number']],
+};
+export const ledgerFields = [['title', 'Description', 'text', 120, true], ['amount', 'Amount (BDT)', 'number', 0, true], ['booked_on', 'Date', 'date', 0, true], ['project_id', 'Project', 'project']];
+
+const taka = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const formatMoney = (value) => (value < 0 ? '−' : '') + '৳' + taka.format(Math.abs(value));
+export const cents = (value) => formatMoney(value / 100);
+const day = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
+const month = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+export const dateLabel = (value) => value ? day.format(new Date(value + 'T00:00:00Z')) : '';
+export const monthLabel = (value) => month.format(new Date(value + '-01T00:00:00Z'));
+export const digits = new Intl.NumberFormat('en-GB');
+export const dhakaTime = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' });
+export const clockTime = new Intl.DateTimeFormat('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dhaka' });
+export const datePart = (iso) => iso ? new Date(new Date(iso).valueOf() + 21_600_000).toISOString().slice(0, 16) : '';
+export const dhakaNow = () => new Date(Date.now() + 21_600_000);
+
+export function tone(status) {
+  if (['active', 'completed', 'settled', 'done'].includes(status)) return 'good';
+  if (['pending', 'review', 'scheduled', 'new'].includes(status)) return 'warn';
+  if (['contacted', 'in_progress'].includes(status)) return 'info';
+  return 'neutral';
+}
+
+export function initials(value) {
+  return String(value || '?').trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+}
+
+export async function api(route, method = 'GET', values) {
+  const response = await fetch('/api/' + route, {
+    method,
+    headers: values ? { 'Content-Type': 'application/json' } : undefined,
+    body: values ? JSON.stringify(values) : undefined,
+  });
+  const payload = await response.json().catch(() => ({ error: 'Something went wrong. Please try again.' }));
+  if (!response.ok) throw Object.assign(new Error(payload.error), { status: response.status });
+  return payload;
+}
+
+export function canAccess(data, view, edit = false) {
+  if (view === 'overview') return true;
+  const level = data?.actor.permissions[view];
+  return Boolean(data?.actor.owner || level === 'edit' || (!edit && level === 'view'));
+}
+
+export function rowsFor(data, view) {
+  const rows = data[lists[view]] || [];
+  return view === 'earnings' || view === 'costs' ? rows.filter((row) => row.kind === view) : rows;
+}
+
+export function ledgerTotal(data, kind, include) {
+  return rowsFor(data, kind).reduce((sum, row) => sum + (include(row.status, row) ? row.amount : 0), 0);
+}

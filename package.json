@@ -3,19 +3,27 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "start": "node server.cjs",
-    "check": "node --check server.cjs && node --check worker.mjs && node --check api.mjs && node --check workspace-api.mjs && node --check workspace-users.mjs && node --check public/site.js && node --check public/dashboard.js",
-    "build": "node scripts/build-assets.mjs",
-    "dev:worker": "npm run build && wrangler d1 migrations apply DB --local && wrangler dev",
-    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "cf:build": "opennextjs-cloudflare build",
+    "deploy": "opennextjs-cloudflare build && wrangler d1 migrations apply DB --remote && opennextjs-cloudflare deploy",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=20.9"
   },
   "dependencies": {
-    "@fontsource-variable/noto-sans-bengali": "^5.2.8"
+    "@fontsource-variable/noto-sans-bengali": "^5.2.8",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.20.20",
     "wrangler": "^4.171.1"
   }
 }

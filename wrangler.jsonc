@@ -1,14 +1,16 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "growbard",
-  "main": "worker.mjs",
+  "main": ".open-next/worker.js",
   "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
-    "directory": "./dist",
-    "binding": "ASSETS",
-    "html_handling": "none",
-    "run_worker_first": true
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
   },
+  "services": [
+    { "binding": "WORKER_SELF_REFERENCE", "service": "growbard" }
+  ],
   "d1_databases": [
     {
       "binding": "DB",

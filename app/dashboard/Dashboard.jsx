@@ -1,0 +1,1043 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Icon from './Icon';
+import {
+  api, billingLabels, canAccess, cents, clockTime, datePart, dateLabel, dhakaNow, dhakaTime, digits, emptyCopy,
+  fieldsByView, formatMoney, headers, initials, ledgerFields, ledgerTotal, monthLabel, moneyHeaders, navGroups,
+  routes, rowsFor, stages, titles, tone, tones, userSections, viewCopy, viewIcons, views,
+} from './lib';
+
+const aliases = { orders: 'leads', contacts: 'leads', meetings: 'bookings' };
+
+function hashView() {
+  const candidate = typeof location === 'undefined' ? '' : location.hash.slice(1);
+  const view = Object.hasOwn(aliases, candidate) ? aliases[candidate] : candidate;
+  return Object.hasOwn(views, view) ? view : 'overview';
+}
+
+function go(view) {
+  if (location.hash.slice(1) !== view) location.hash = view;
+}
+
+/* ---------- Small building blocks ---------- */
+
+function Modal({ open, onClose, className, labelledBy, children }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+  return (
+    <dialog ref={ref} className={className} aria-labelledby={labelledBy} onClose={onClose}>
+      {open ? children : null}
+    </dialog>
+  );
+}
+
+function ActionButton({ label, icon, onAction, onError, className = 'btn outline' }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <button type="button" className={className} disabled={busy} onClick={async () => {
+      setBusy(true);
+      try { await onAction(); }
+      catch (error) { onError?.(error.message); }
+      finally { setBusy(false); }
+    }}>
+      {icon && <Icon name={icon} />}{label}
+    </button>
+  );
+}
+
+function Badge({ view, status }) {
+  return <span className="workspace-chip" data-tone={tone(status)}>{stages[view][status] || status}</span>;
+}
+
+function Detail({ label, caption }) {
+  return <div>{label}{caption ? <small>{caption}</small> : null}</div>;
+}
+
+function StageSelect({ view, row, onSaved, onError }) {
+  const [value, setValue] = useState(row.status);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setValue(row.status), [row.status]);
+  return (
+    <select className="workspace-stage" aria-label="Status" data-tone={tone(value)} value={value} disabled={busy}
+      onChange={async (event) => {
+        const next = event.target.value;
+        setValue(next);
+        setBusy(true);
+        try {
+          await api(view === 'leads' ? 'orders/' + row.reference : 'meetings/' + row.id, 'PATCH', { status: next });
+          await onSaved();
+        } catch (error) {
+          setValue(row.status);
+          onError(error.message);
+        } finally {
+          setBusy(false);
+        }
+      }}>
+      {Object.entries(stages[view]).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+    </select>
+  );
+}
+
+/* ---------- Login ---------- */
+
+function LoginView({ onSignedIn }) {
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <main className="login-view">
+      <div className="login-panel">
+        <div className="login-intro">
+          <a className="workspace-brand is-light" href="/offer"><img src="/assets/growbard-mark.svg" width="36" height="36" alt="" /><strong>Growbard</strong></a>
+          <div>
+            <p className="login-kicker">Growbard workspace</p>
+            <h2>Leads, projects and finance in one calm place.</h2>
+            <ul className="login-points">
+              <li>Follow every lead from first message to project</li>
+              <li>Track bookings, payments and costs together</li>
+              <li>See your company fund at a glance</li>
+            </ul>
+          </div>
+        </div>
+        <form className="login-card" onSubmit={async (event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          setBusy(true);
+          setError('');
+          try {
+            await api('login', 'POST', Object.fromEntries(new FormData(form)));
+            form.reset();
+            await onSignedIn();
+          } catch (failure) { setError(failure.message); }
+          finally { setBusy(false); }
+        }}>
+          <h1>Welcome back</h1>
+          <p className="login-sub">Sign in to manage your workspace.</p>
+          <label>Username <input name="username" maxLength={32} autoComplete="username" autoCapitalize="none" placeholder="owner" /></label>
+          <label>Password <input name="password" type="password" required autoComplete="current-password" /></label>
+          <button className="btn dark full-button" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+          <p id="login-error" role="status">{error}</p>
+        </form>
+      </div>
+    </main>
+  );
+}
+
+/* ---------- Top bar search ---------- */
+
+function JumpSearch({ data, access, current, onSearch }) {
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const input = useRef(null);
+
+  useEffect(() => {
+    const shortcut = (event) => {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+      if ((event.key === '/' && !typing) || (event.key === 'k' && (event.metaKey || event.ctrlKey))) {
+        event.preventDefault();
+        input.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, []);
+
+  const results = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const sections = Object.keys(views).filter((view) => access(view) && (!needle || views[view].toLowerCase().includes(needle)))
+      .map((view) => ({ key: 'view-' + view, icon: viewIcons[view], label: views[view], hint: 'Go to', view }));
+    if (!needle) return sections;
+    const records = [];
+    const add = (view, label, hint) => records.length < 6 && records.push({ key: view + records.length, icon: viewIcons[view], label, hint, view, search: label });
+    if (access('leads')) for (const row of data.orders) if ([row.name, row.business, row.phone, row.reference].some((v) => String(v ?? '').toLowerCase().includes(needle))) add('leads', row.name, 'Lead');
+    if (access('projects')) for (const row of data.projects) if ([row.title, row.client].some((v) => String(v ?? '').toLowerCase().includes(needle))) add('projects', row.title, 'Project');
+    if (access('bookings')) for (const row of data.meetings) if (String(row.title).toLowerCase().includes(needle)) add('bookings', row.title, 'Booking');
+    const inCurrent = ['leads', 'bookings', 'projects', 'earnings', 'costs'].includes(current)
+      ? [{ key: 'search-current', icon: 'search', label: '“' + query.trim() + '”', hint: 'Search in ' + views[current], view: current, search: query.trim() }] : [];
+    return [...inCurrent, ...records, ...sections];
+  }, [query, data, access, current]);
+
+  const choose = (item) => {
+    if (!item) return;
+    onSearch(item.view, item.search || '');
+    setQuery('');
+    setOpen(false);
+    input.current?.blur();
+  };
+
+  return (
+    <div className="topbar-search" role="search">
+      <div className="topbar-search-field">
+        <Icon name="search" />
+        <input ref={input} type="search" autoComplete="off" placeholder="Search or jump to…" aria-label="Search or jump to a section"
+          role="combobox" aria-expanded={open} aria-controls="jump-results" aria-autocomplete="list" value={query}
+          aria-activedescendant={open && results[active] ? 'jump-' + results[active].key : undefined}
+          onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)}
+          onChange={(event) => { setQuery(event.target.value); setActive(0); setOpen(true); }}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowDown') { event.preventDefault(); setActive((i) => Math.min(i + 1, results.length - 1)); }
+            else if (event.key === 'ArrowUp') { event.preventDefault(); setActive((i) => Math.max(i - 1, 0)); }
+            else if (event.key === 'Enter') { event.preventDefault(); choose(results[active]); }
+            else if (event.key === 'Escape') { setOpen(false); event.currentTarget.blur(); }
+          }} />
+        <kbd>/</kbd>
+      </div>
+      {open && results.length > 0 && (
+        <ul id="jump-results" className="jump-results" role="listbox" aria-label="Suggestions">
+          {results.map((item, index) => (
+            <li key={item.key} id={'jump-' + item.key} role="option" aria-selected={index === active}
+              onMouseDown={(event) => { event.preventDefault(); choose(item); }} onMouseEnter={() => setActive(index)}>
+              <span className="jump-icon" data-tone={tones[item.icon] || 'slate'}><Icon name={item.icon} /></span>
+              <span className="jump-label">{item.label}</span>
+              <small>{item.hint}</small>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Metrics, chart and overview ---------- */
+
+function buildMetrics(data, current, period) {
+  const total = (kind, include) => ledgerTotal(data, kind, include);
+  const isSettled = (status) => status === 'settled';
+  const earnings = total('earnings', isSettled);
+  const deposits = data.deposits.reduce((sum, row) => sum + row.amount, 0);
+  const active = data.projects.filter((row) => ['active', 'review'].includes(row.status));
+  const planned = data.projects.filter((row) => row.status === 'planned');
+  const projectIncome = total('earnings', (status, row) => status === 'settled' && row.project_id != null);
+  if (current === 'projects') {
+    return [
+      ['Active projects', 'folder', '', digits.format(active.length)],
+      ['Pending projects', 'clock', '', digits.format(planned.length)],
+      ['Total projects', 'folder', '', digits.format(data.projects.length)],
+      ['Pending opportunity', 'clock', '', cents(planned.reduce((sum, row) => sum + row.estimated_value, 0))],
+      ['Project earnings received', 'earnings', '', cents(projectIncome)],
+    ];
+  }
+  if (current === 'earnings') {
+    const thisMonth = datePart(new Date().toISOString()).slice(0, 7);
+    const previous = new Date(thisMonth + '-01T00:00:00Z');
+    previous.setUTCMonth(previous.getUTCMonth() - 1);
+    const lastMonth = previous.toISOString().slice(0, 7);
+    const incomeFor = (prefix) => total('earnings', (status, row) => status === 'settled' && row.booked_on.startsWith(prefix));
+    return [
+      [monthLabel(thisMonth) + ' received', 'calendar', '', cents(incomeFor(thisMonth))],
+      [monthLabel(lastMonth) + ' received', 'clock', '', cents(incomeFor(lastMonth))],
+      ['Monthly recurring', 'calendar', '', cents(active.reduce((sum, row) => sum + (row.billing_type === 'monthly' ? row.monthly_rate : 0), 0)), 'Active monthly rates'],
+      ['Total received', 'earnings', '', cents(earnings)],
+      ['Pending payments', 'balance', '', cents(total('earnings', (status) => status === 'pending'))],
+    ];
+  }
+  if (current === 'fund') {
+    const summary = data.fundSummary;
+    return [
+      ['Available Fund', 'balance', '', cents(summary.income + deposits - summary.paid), 'Received income + deposits − paid costs'],
+      ['Total Projects', 'folder', 'projects', digits.format(summary.projects)],
+      ['Total Costs', 'costs', 'costs', cents(summary.costs), 'Paid and pending costs'],
+      ['Income Received', 'earnings', 'earnings', cents(summary.income)],
+    ];
+  }
+  const monthly = period.mode === 'monthly';
+  const prefix = monthly ? period.year + '-' + String(period.month + 1).padStart(2, '0') : String(period.year);
+  const label = monthly ? 'this month' : 'this year';
+  const selected = (value) => Boolean(value?.startsWith(prefix));
+  const income = total('earnings', (status, row) => status === 'settled' && selected(row.booked_on));
+  const paidCosts = total('costs', (status, row) => status === 'settled' && selected(row.booked_on));
+  return [
+    ['New leads ' + label, 'inbox', 'leads', digits.format(data.orders.filter((row) => selected(datePart(row.created))).length)],
+    ['Total bookings ' + label, 'calendar', 'bookings', digits.format(data.meetings.filter((row) => selected(datePart(row.starts))).length)],
+    ['New projects ' + label, 'folder', 'projects', digits.format(data.projects.filter((row) => selected(datePart(row.created) || row.starts_on)).length)],
+    ['Total income ' + label, 'earnings', 'earnings', cents(income)],
+    ['Total costs ' + label, 'costs', 'costs', cents(paidCosts)],
+    ['Net income ' + label, 'balance', '', cents(income - paidCosts)],
+  ];
+}
+
+function Metrics({ items, access }) {
+  return (
+    <section className="workspace-metrics" aria-label="Business summary">
+      {items.map(([label, icon, route, value, note]) => {
+        const link = route && access(route);
+        const Tag = link ? 'a' : 'article';
+        return (
+          <Tag key={label} className={'metric-card' + (label === 'Available Fund' ? ' metric-balance' : '')} data-tone={tones[icon] || 'slate'} href={link ? '#' + route : undefined}>
+            <span className="metric-top">
+              <span className="metric-icon"><Icon name={icon} /></span>
+              {link && <Icon name="arrow" />}
+            </span>
+            <small>{label}</small>
+            <strong>{value}</strong>
+            {note && <small className="metric-note">{note}</small>}
+          </Tag>
+        );
+      })}
+    </section>
+  );
+}
+
+const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const compact = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 1 });
+
+function IncomeChart({ data, period }) {
+  const { year } = period;
+  const monthly = period.mode === 'monthly';
+  const amounts = monthNames.map((_, index) => {
+    const prefix = year + '-' + String(index + 1).padStart(2, '0');
+    return ledgerTotal(data, 'earnings', (status, row) => status === 'settled' && row.booked_on.startsWith(prefix)) / 100;
+  });
+  const selectedAmount = monthly ? amounts[period.month] : amounts.reduce((sum, value) => sum + value, 0);
+  const selection = monthly ? monthLabel(year + '-' + String(period.month + 1).padStart(2, '0')) : String(year);
+  const peak = Math.max(...amounts, 1);
+  const top = 22;
+  const baseline = 162;
+  return (
+    <section className="workspace-records income-chart" aria-labelledby="income-chart-title">
+      <div className="income-chart-heading">
+        <div><p id="income-chart-year">INCOME · {year}</p><h2 id="income-chart-title">January to December</h2><p>Income received by month</p></div>
+        <div className="income-chart-total"><small>{selection}</small><strong>{formatMoney(selectedAmount)}</strong></div>
+      </div>
+      <div className="income-chart-plot">
+        <svg viewBox="0 0 864 186" role="img"
+          aria-label={year + ' monthly income in Bangladeshi taka. ' + monthNames.map((name, index) => name + ' ' + formatMoney(amounts[index])).join(', ')}>
+          <defs>
+            <linearGradient id="income-gradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" className="income-stop-top" />
+              <stop offset="100%" className="income-stop-bottom" />
+            </linearGradient>
+          </defs>
+          {monthNames.map((name, index) => {
+            const amount = amounts[index];
+            const x = 13 + index * 72;
+            const selected = monthly && index === period.month;
+            const height = Math.max(3, amount / peak * (baseline - top));
+            const full = formatMoney(amount);
+            return (
+              <g key={name}>
+                <title>{name + ': ' + full}</title>
+                <rect x={x} y={top} width={46} height={baseline - top} rx={8} className={'income-track' + (selected ? ' is-selected' : '')} />
+                {amount > 0 && <rect x={x} y={baseline - height} width={46} height={height} rx={8} className="income-bar" />}
+                {amount > 0 && <text x={x + 23} y={14} textAnchor="middle" className="income-value">{full.length > 9 ? '৳' + compact.format(amount) : full}</text>}
+                <text x={x + 23} y={178} textAnchor="middle" className={'income-axis' + (selected ? ' is-selected' : '')}>{name}</text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    </section>
+  );
+}
+
+function Panel({ title, view, rows, render }) {
+  return (
+    <article className="overview-panel">
+      <div className="overview-panel-head">
+        <h2>{title}</h2>
+        <a className="records-link" href={'#' + view}>View all<Icon name="chevron" /></a>
+      </div>
+      <ul className="overview-list">
+        {rows.length ? rows.map(render) : <li className="overview-list-empty">{emptyCopy[view]?.[0] || 'Nothing here yet'}</li>}
+      </ul>
+    </article>
+  );
+}
+
+function PanelLine({ id, view, primary, secondary, status }) {
+  return (
+    <li key={id}>
+      <a href={'#' + view}>
+        <span className="overview-avatar" data-tone={tones[viewIcons[view]]}>{initials(primary)}</span>
+        <span className="overview-text"><strong>{primary}</strong><small>{secondary}</small></span>
+        <Badge view={view} status={status} />
+      </a>
+    </li>
+  );
+}
+
+function OverviewPanels({ data, access }) {
+  const panels = [];
+  if (access('leads')) {
+    const rows = [...data.orders].sort((a, b) => String(b.created).localeCompare(String(a.created))).slice(0, 5);
+    panels.push(<Panel key="leads" title="Recent leads" view="leads" rows={rows} render={(row) =>
+      <PanelLine key={row.reference} view="leads" primary={row.name} status={row.status}
+        secondary={[row.business, dhakaTime.format(new Date(row.created))].filter(Boolean).join(' · ')} />} />);
+  }
+  if (access('bookings')) {
+    const now = Date.now();
+    const rows = data.meetings.filter((row) => row.status === 'scheduled' && new Date(row.starts).valueOf() >= now - 3_600_000)
+      .sort((a, b) => String(a.starts).localeCompare(String(b.starts))).slice(0, 5);
+    panels.push(<Panel key="bookings" title="Upcoming bookings" view="bookings" rows={rows} render={(row) =>
+      <PanelLine key={row.id} view="bookings" primary={row.title} status={row.status} secondary={dhakaTime.format(new Date(row.starts))} />} />);
+  }
+  if (access('projects')) {
+    const rows = data.projects.filter((row) => ['active', 'review', 'planned'].includes(row.status)).slice(0, 5);
+    panels.push(<Panel key="projects" title="Active projects" view="projects" rows={rows} render={(row) =>
+      <PanelLine key={row.id} view="projects" primary={row.title} status={row.status} secondary={row.client || billingLabels[row.billing_type] || ''} />} />);
+  }
+  if (!panels.length) return null;
+  return <section className="overview-panels" aria-label="Recent activity">{panels}</section>;
+}
+
+/* ---------- Records table ---------- */
+
+function Records({ data, view, access, filter, setFilter, search, setSearch, period, setPeriod, openEditor, refresh, setStatus }) {
+  const projectFor = (id) => data.projects.find((project) => project.id === id);
+  const projectName = (id) => projectFor(id)?.title || '—';
+  const earnings = view === 'earnings';
+  const needle = search.trim().toLowerCase();
+  const rows = rowsFor(data, view).filter((row) => (filter === 'all' || row.status === filter) &&
+    (!earnings || !period || row.booked_on.startsWith(period)) &&
+    [...Object.values(row), projectName(row.project_id), projectFor(row.project_id)?.client]
+      .some((value) => String(value ?? '').toLowerCase().includes(needle)));
+  const count = digits.format(rows.length) + (rows.length === 1 ? ' record' : ' records');
+  const received = rows.reduce((sum, row) => sum + (row.status === 'settled' ? row.amount : 0), 0);
+  const dates = earnings ? [...new Set(rowsFor(data, 'earnings').map((row) => row.booked_on.slice(0, 7)))].sort().reverse() : [];
+
+  const editButton = (row) => access(view, true)
+    ? <ActionButton label="Edit" icon="edit" onAction={() => openEditor(view, row)} onError={setStatus} /> : '';
+
+  const cells = (row) => {
+    if (view === 'leads') {
+      const project = data.projects.find((item) => item.lead_reference === row.reference);
+      const canOpen = project ? access('projects') : access('leads', true) && access('projects', true);
+      return [
+        <div key="c">{row.name}<small><a href={'tel:' + row.phone}>{row.phone}</a></small></div>,
+        <Detail key="b" label={row.business || '—'} caption={[row.area, row.category].filter(Boolean).join(' · ')} />,
+        access(view, true) ? <StageSelect key="s" view={view} row={row} onSaved={refresh} onError={setStatus} /> : <Badge key="s" view={view} status={row.status} />,
+        dhakaTime.format(new Date(row.created)),
+        <Detail key="m" label={row.message || '—'} caption={row.reference} />,
+        canOpen ? <ActionButton key="a" label={project ? 'View project' : 'Create project'} icon={project ? 'folder' : 'plus'} onError={setStatus}
+          onAction={async () => {
+            if (!project) await api('orders/' + row.reference + '/project', 'POST');
+            go('projects');
+            const fresh = await refresh();
+            const target = fresh?.projects.find((item) => item.lead_reference === row.reference);
+            if (target && canAccess(fresh, 'projects', true)) openEditor('projects', target);
+          }} /> : '',
+      ];
+    }
+    if (view === 'bookings') {
+      return [row.title,
+        access(view, true) ? <StageSelect key="s" view={view} row={row} onSaved={refresh} onError={setStatus} /> : <Badge key="s" view={view} status={row.status} />,
+        dhakaTime.format(new Date(row.starts)), editButton(row)];
+    }
+    if (view === 'projects') {
+      const actions = [];
+      if (access(view, true)) actions.push(<ActionButton key="e" label="Edit" icon="edit" onAction={() => openEditor(view, row)} onError={setStatus} />);
+      if (access('earnings', true)) actions.push(<ActionButton key="p" label="Record payment" icon="earnings" onError={setStatus}
+        onAction={() => openEditor('earnings', null, { title: 'Payment for ' + row.title, project_id: row.id, status: 'settled' })} />);
+      const paid = ledgerTotal(data, 'earnings', (status, entry) => status === 'settled' && entry.project_id === row.id);
+      return [<Detail key="t" label={row.title} caption={row.lead_reference} />, row.client, <Badge key="s" view={view} status={row.status} />,
+        billingLabels[row.billing_type], dateLabel(row.starts_on), dateLabel(row.due),
+        row.billing_type === 'monthly' ? cents(row.monthly_rate) : '', access('earnings') ? cents(paid) : '',
+        actions.length ? <div key="a" className="record-actions">{actions}</div> : ''];
+    }
+    if (view === 'earnings') {
+      const project = projectFor(row.project_id);
+      return [dateLabel(row.booked_on), <Detail key="t" label={project?.title || row.title} caption={project && row.title !== project.title ? row.title : ''} />,
+        project?.client || '', project ? billingLabels[project.billing_type] : '', <Badge key="s" view={view} status={row.status} />, row.notes,
+        cents(row.amount), editButton(row)];
+    }
+    return [row.title, cents(row.amount), <Badge key="s" view={view} status={row.status} />, dateLabel(row.booked_on), projectName(row.project_id), row.notes, editButton(row)];
+  };
+
+  const actionsAllowed = access(view, true) || (view === 'projects' && access('earnings', true)) || (view === 'leads' && access('projects'));
+  const labels = actionsAllowed ? headers[view] : headers[view].slice(0, -1);
+  const isMoney = (label) => moneyHeaders.includes(label) && view !== 'leads';
+  const hasFilters = needle || filter !== 'all' || (earnings && period);
+
+  let body;
+  if (!rows.length) {
+    const [title, description] = hasFilters ? ['No matches', 'Try a different search or clear the filters.'] : emptyCopy[view];
+    body = (
+      <div className="workspace-empty">
+        <span className="empty-icon" data-tone={tones[viewIcons[view]]}><Icon name={hasFilters ? 'search' : viewIcons[view]} /></span>
+        <strong>{title}</strong>
+        <p>{description}</p>
+        {hasFilters
+          ? <ActionButton label="Clear filters" onAction={() => { setSearch(''); setFilter('all'); setPeriod(''); }} />
+          : titles[view] && access(view, true) && <ActionButton label={'New ' + titles[view]} icon="plus" onAction={() => openEditor(view)} />}
+      </div>
+    );
+  } else {
+    body = (
+      <table>
+        <thead><tr>{labels.map((label) => <th key={label} scope="col" className={isMoney(label) ? 'money-column' : undefined}>{label}</th>)}</tr></thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.id ?? row.reference}>
+              {cells(row).slice(0, labels.length).map((value, index) => {
+                const empty = value === '' || value === null || value === undefined || value === '—';
+                const classes = [labels[index] === 'Actions' && 'is-action', isMoney(labels[index]) && 'money-column', empty && 'is-empty'].filter(Boolean).join(' ');
+                return (
+                  <td key={labels[index]} className={classes || undefined}>
+                    <span className="workspace-cell-label" aria-hidden="true">{labels[index]}</span>
+                    <div className="workspace-cell-value">{empty ? '—' : value}</div>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+  }
+
+  return (
+    <section className="workspace-records" aria-label="Records">
+      {earnings && <div className="fund-costs-heading"><h2>Payment history</h2></div>}
+      <div className="workspace-toolbar">
+        <div className="workspace-tabs" role="group" aria-label="Filter by status">
+          {[['all', 'All'], ...Object.entries(stages[view])].map(([key, label]) => (
+            <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}</button>
+          ))}
+        </div>
+        <div className="workspace-search">
+          {earnings && (
+            <label className="period-field">Period
+              <select value={period} onChange={(event) => setPeriod(event.target.value)}>
+                <option value="">All dates</option>
+                {dates.map((date) => <option key={date} value={date}>{monthLabel(date)}</option>)}
+              </select>
+            </label>
+          )}
+          <div className="workspace-search-field">
+            <Icon name="search" />
+            <input type="search" aria-label="Search records" value={search} onChange={(event) => setSearch(event.target.value)}
+              placeholder={earnings ? 'Search earnings…' : view === 'projects' ? 'Search projects…' : 'Search…'} />
+          </div>
+          <span aria-live="polite">{earnings ? count + ' · ' + cents(received) : count}</span>
+        </div>
+      </div>
+      <div className="workspace-list">{body}</div>
+    </section>
+  );
+}
+
+/* ---------- Editors ---------- */
+
+function OfferEditor({ data, canEdit, refresh, setStatus }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <form key={JSON.stringify(data.offer)} className="workspace-editor" onSubmit={async (event) => {
+      event.preventDefault();
+      setBusy(true);
+      setStatus('');
+      try {
+        await api('offer', 'PATCH', Object.fromEntries(new FormData(event.currentTarget)));
+        await refresh();
+        setStatus('Offer page changes published.');
+      } catch (error) { setStatus(error.message); }
+      finally { setBusy(false); }
+    }}>
+      <div className="workspace-editor-heading"><h2>Hero content</h2><p>These fields update the public offer page.</p></div>
+      <label>Hero headline<input name="headline" required maxLength={110} readOnly={!canEdit} defaultValue={data.offer?.headline} /></label>
+      <label>Hero description<textarea name="description" rows={4} required maxLength={340} readOnly={!canEdit} defaultValue={data.offer?.description} /></label>
+      <label>Order button label<input name="button" required maxLength={36} readOnly={!canEdit} defaultValue={data.offer?.button} /></label>
+      <div className="workspace-editor-actions">
+        <a className="btn outline" href="/offer"><Icon name="external" />View offer page</a>
+        {canEdit && <button className="btn dark" disabled={busy}><Icon name="publish" />Publish changes</button>}
+      </div>
+    </form>
+  );
+}
+
+function FundHistory({ deposits }) {
+  return (
+    <section className="workspace-records fund-history" aria-labelledby="fund-history-title">
+      <div className="fund-costs-heading"><h2 id="fund-history-title">Manual deposits</h2></div>
+      <ul className="fund-deposits">
+        {deposits.length ? deposits.map((deposit) => (
+          <li key={deposit.id}>
+            <Detail label={deposit.title} caption={[dateLabel(deposit.booked_on), deposit.notes].filter(Boolean).join(' · ')} />
+            <strong>{cents(deposit.amount)}</strong>
+          </li>
+        )) : <li className="fund-deposit-empty">No manual deposits yet.</li>}
+      </ul>
+    </section>
+  );
+}
+
+function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmation, setConfirmation] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const { view, row, defaults = {}, requestKey } = editor;
+
+  const fields = [...(fieldsByView[view] || ledgerFields)].filter(([name]) => name !== 'project_id' || (view !== 'fund' && access('projects')));
+  if (view !== 'fund') fields.push(['status', 'Status', 'status']);
+  if (view !== 'bookings') fields.push(['notes', 'Notes', 'textarea', 1000]);
+
+  const title = deleting ? 'Delete ' + titles[view] : view === 'fund' ? 'Add fund' : (row ? 'Edit ' : 'New ') + titles[view];
+
+  const field = ([name, label, type, max, required]) => {
+    let value = row?.[name] ?? defaults[name] ?? '';
+    if (['status', 'project', 'billing'].includes(type)) {
+      const options = type === 'status' ? Object.entries(stages[view]) : type === 'billing' ? Object.entries(billingLabels)
+        : [['', 'Select a project'], ...data.projects.map((project) => [project.id, project.title])];
+      value ||= view === 'projects' && type === 'status' ? 'planned' : options[0][0];
+      return (
+        <label key={name}>{label}
+          <select name={name} required={Boolean(required)} defaultValue={String(value)}>
+            {options.map(([key, caption]) => <option key={key} value={key}>{caption}</option>)}
+          </select>
+        </label>
+      );
+    }
+    if (type === 'number') value = row && row[name] != null ? String(row[name] / 100) : '';
+    if (name === 'starts') value = datePart(row?.starts);
+    if (name === 'booked_on' && !row) value = datePart(new Date().toISOString()).slice(0, 10);
+    const common = { name, required: Boolean(required), defaultValue: value, maxLength: max || undefined };
+    return (
+      <label key={name}>{label}
+        {type === 'textarea' ? <textarea rows={3} {...common} />
+          : <input type={type} {...common} min={type === 'number' ? (name === 'amount' ? '0.01' : '0') : undefined} step={type === 'number' ? '0.01' : undefined} />}
+      </label>
+    );
+  };
+
+  return (
+    <>
+      <div className="dialog-heading">
+        <h2 id="record-title">{title}</h2>
+        <button type="button" className="btn outline icon-only" aria-label="Close dialog" onClick={onClose}><Icon name="close" /></button>
+      </div>
+      {!deleting ? (
+        <form onSubmit={async (event) => {
+          event.preventDefault();
+          const body = Object.fromEntries(new FormData(event.currentTarget));
+          const route = routes[view];
+          if (route === 'ledger') body.kind = view;
+          if (requestKey) body.request_key = requestKey;
+          setBusy(true);
+          setError('');
+          try {
+            await api(route + (row?.id ? '/' + row.id : ''), row?.id ? 'PATCH' : 'POST', body);
+            onClose();
+            await refresh();
+            setStatus('Changes saved.');
+          } catch (failure) { setError(failure.message); }
+          finally { setBusy(false); }
+        }}>
+          <div className="record-fields">{fields.map(field)}</div>
+          <p id="record-error" role="alert">{error}</p>
+          <div className="workspace-editor-actions">
+            {row?.id && <button type="button" className="btn danger" onClick={() => { setDeleting(true); setConfirmation(''); setDeleteError(''); }}><Icon name="trash" />Delete</button>}
+            <button type="button" className="btn outline" onClick={onClose}>Cancel</button>
+            <button className="btn dark" disabled={busy}><Icon name="check" />Save changes</button>
+          </div>
+        </form>
+      ) : (
+        <form id="delete-confirmation" onSubmit={async (event) => {
+          event.preventDefault();
+          if (confirmation !== 'Confirm') return;
+          setBusy(true);
+          setDeleteError('');
+          try {
+            await api(routes[view] + '/' + row.id, 'DELETE', { confirmation, kind: view });
+            onClose();
+            await refresh();
+            setStatus('Record deleted.');
+          } catch (failure) { setDeleteError(failure.message); }
+          finally { setBusy(false); }
+        }}>
+          <p id="delete-description">This permanently deletes the record. Type <strong>Confirm</strong> to continue.</p>
+          {view === 'projects' && <p>Linked payments and costs will remain in the ledger.</p>}
+          <label>Confirmation<input autoFocus required autoComplete="off" spellCheck={false} aria-describedby="delete-description"
+            value={confirmation} disabled={busy} onChange={(event) => setConfirmation(event.target.value)} /></label>
+          <p id="delete-error" role="alert">{deleteError}</p>
+          <div className="workspace-editor-actions">
+            <button type="button" className="btn outline" onClick={() => setDeleting(false)}>Back</button>
+            <button type="submit" className="btn danger" disabled={busy || confirmation !== 'Confirm'}>Delete record</button>
+          </div>
+        </form>
+      )}
+    </>
+  );
+}
+
+/* ---------- Settings ---------- */
+
+function UserEditor({ user, onCancel, onSaved }) {
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [password, setPassword] = useState('');
+  const [reveal, setReveal] = useState(false);
+  return (
+    <form className="user-editor" onSubmit={async (event) => {
+      event.preventDefault();
+      const fields = event.currentTarget.elements;
+      const permissions = Object.fromEntries(Object.keys(userSections).map((key) => [key, fields['permission_' + key].value]));
+      const body = { username: fields.username.value, password, active: fields.active.checked, permissions };
+      setBusy(true);
+      setError('');
+      try {
+        await api(user ? 'users/' + user.id : 'users', user ? 'PATCH' : 'POST', body);
+        await onSaved();
+      } catch (failure) { setError(failure.message); }
+      finally { setBusy(false); }
+    }}>
+      <h3>{user ? 'Edit user' : 'Add user'}</h3>
+      <div className="user-credentials">
+        <label>Username<input name="username" required minLength={3} maxLength={32} autoComplete="off" autoCapitalize="none" defaultValue={user?.username || ''} autoFocus /></label>
+        <div>
+          <label>Password<input name="password" type={reveal ? 'text' : 'password'} minLength={12} maxLength={128} autoComplete="new-password"
+            required={!user} value={password} onChange={(event) => setPassword(event.target.value)}
+            placeholder={user ? 'Leave blank to keep the current password' : 'At least 12 characters'} /></label>
+          <button type="button" className="btn outline" id="generate-password" onClick={() => { setPassword(crypto.randomUUID()); setReveal(true); }}>Generate password</button>
+        </div>
+      </div>
+      <fieldset className="user-permissions">
+        <legend>Section permissions</legend>
+        <p>Can edit allows adding, updating, and deleting records where available.</p>
+        <div id="user-permissions">
+          {Object.entries(userSections).map(([key, name]) => (
+            <label key={key}>{name}
+              <select name={'permission_' + key} defaultValue={user?.permissions[key] || 'none'}>
+                <option value="none">No access</option><option value="view">View only</option><option value="edit">Can edit</option>
+              </select>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label className="user-active"><input name="active" type="checkbox" defaultChecked={user?.active ?? true} /> Allow account to sign in</label>
+      <p id="user-editor-error" role="alert">{error}</p>
+      <div className="workspace-editor-actions">
+        <button type="button" className="btn outline" onClick={onCancel}>Cancel</button>
+        <button type="submit" className="btn dark" disabled={busy}>Save user</button>
+      </div>
+    </form>
+  );
+}
+
+function SettingsDialog({ data, onClose, onLogout }) {
+  const [panel, setPanel] = useState('general');
+  const [users, setUsers] = useState(null);
+  const [usersStatus, setUsersStatus] = useState('');
+  const [editing, setEditing] = useState(undefined);
+  const owner = data.actor.owner;
+
+  const loadUsers = useCallback(async () => {
+    setUsersStatus('Loading users…');
+    try {
+      const result = await api('users');
+      setUsers(result.users);
+      setUsersStatus(result.users.length ? '' : 'No team users yet.');
+    } catch (error) { setUsersStatus(error.message); }
+  }, []);
+
+  useEffect(() => { if (panel === 'users' && owner) loadUsers(); }, [panel, owner, loadUsers]);
+
+  return (
+    <>
+      <div className="dialog-heading">
+        <h2 id="settings-title">Settings</h2>
+        <button type="button" className="btn outline icon-only" aria-label="Close settings" onClick={onClose}><Icon name="close" /></button>
+      </div>
+      <div className="settings-profile">
+        <span className="user-avatar is-large">{initials(data.actor.username)}</span>
+        <div><strong>{data.actor.username}</strong><small>{owner ? 'Owner' : 'Team member'} · Asia/Dhaka</small></div>
+      </div>
+      <div className="settings-tabs" role="group" aria-label="Settings sections">
+        <button type="button" aria-pressed={panel === 'general'} onClick={() => setPanel('general')}>General</button>
+        {owner && <button type="button" aria-pressed={panel === 'users'} onClick={() => setPanel('users')}>Users</button>}
+      </div>
+      {panel === 'general' || !owner ? (
+        <section className="settings-panel" aria-label="General settings">
+          <dl className="settings-account">
+            <div><dt>Signed in as</dt><dd>{data.actor.username}</dd></div>
+            <div><dt>Account</dt><dd>{owner ? 'Owner' : 'Team member'}</dd></div>
+            <div><dt>Time zone</dt><dd>Asia/Dhaka</dd></div>
+          </dl>
+          <div className="workspace-editor-actions">
+            <a href="/offer" className="btn outline"><Icon name="external" />View website</a>
+            <button type="button" className="btn outline" onClick={onLogout}><Icon name="logout" />Sign out</button>
+          </div>
+        </section>
+      ) : (
+        <section className="settings-panel" aria-label="User accounts">
+          <div className="settings-users-heading"><h3>User access</h3>
+            <button type="button" className="btn dark" onClick={() => setEditing(null)}><Icon name="plus" />Add user</button></div>
+          <p id="users-status" role="status">{usersStatus}</p>
+          {editing === undefined ? (
+            <ul className="user-list">
+              {(users || []).map((user) => {
+                const sections = Object.keys(user.permissions).length;
+                return (
+                  <li key={user.id}>
+                    <span className="user-avatar">{initials(user.username)}</span>
+                    <div><strong>{user.username}</strong><small>{(user.active ? 'Active' : 'Disabled') + ' · ' + sections + (sections === 1 ? ' section' : ' sections')}</small></div>
+                    <button type="button" className="btn outline" onClick={() => setEditing(user)}><Icon name="edit" />Edit user</button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <UserEditor key={editing?.id ?? 'new'} user={editing} onCancel={() => setEditing(undefined)}
+              onSaved={async () => { setEditing(undefined); await loadUsers(); }} />
+          )}
+        </section>
+      )}
+    </>
+  );
+}
+
+/* ---------- Workspace ---------- */
+
+export default function Dashboard() {
+  const [data, setData] = useState();
+  const [phase, setPhase] = useState('loading');
+  const [bootError, setBootError] = useState('');
+  const [view, setView] = useState('overview');
+  const [status, setStatus] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [period, setPeriod] = useState('');
+  const [search, setSearch] = useState('');
+  const [overviewPeriod, setOverviewPeriod] = useState(() => {
+    const now = dhakaNow();
+    return { mode: 'monthly', year: now.getUTCFullYear(), month: now.getUTCMonth() };
+  });
+  const [editor, setEditor] = useState(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [clock, setClock] = useState('');
+  const pendingSearch = useRef('');
+  const titleRef = useRef(null);
+  const readyRef = useRef(false);
+
+  const refresh = useCallback(async () => {
+    try {
+      const next = await api('dashboard');
+      setData(next);
+      setPhase('ready');
+      readyRef.current = true;
+      return next;
+    } catch (error) {
+      if (error.status === 401) {
+        setData(undefined);
+        setEditor(null);
+        setSettingsOpen(false);
+        setMenuOpen(false);
+        setPhase('login');
+        readyRef.current = false;
+      } else if (readyRef.current) {
+        setStatus(error.message);
+      } else {
+        setBootError(error.message);
+        setPhase('error');
+      }
+      return undefined;
+    }
+  }, []);
+
+  useEffect(() => {
+    const sync = (initial) => {
+      setView(hashView());
+      setFilter('all');
+      setPeriod('');
+      setSearch(pendingSearch.current);
+      pendingSearch.current = '';
+      setStatus('');
+      setMenuOpen(false);
+      if (!initial) {
+        window.scrollTo(0, 0);
+        requestAnimationFrame(() => titleRef.current?.focus({ preventScroll: true }));
+      }
+    };
+    sync(true);
+    const onHash = () => sync(false);
+    window.addEventListener('hashchange', onHash);
+    refresh();
+    const tick = () => setClock(clockTime.format(new Date()));
+    tick();
+    const timer = setInterval(tick, 30_000);
+    return () => { window.removeEventListener('hashchange', onHash); clearInterval(timer); };
+  }, [refresh]);
+
+  const access = useCallback((section, edit = false) => canAccess(data, section, edit), [data]);
+
+  if (phase === 'loading') return <div className="dashboard"><p className="boot-status">Loading dashboard…</p></div>;
+  if (phase === 'error') return <div className="dashboard"><p className="boot-status">{bootError}</p></div>;
+  if (phase === 'login') return <div className="dashboard"><LoginView onSignedIn={refresh} /></div>;
+
+  const current = access(view) ? view : 'overview';
+  const overview = current === 'overview';
+  const fund = current === 'fund';
+  const offer = current === 'offer';
+  const tableView = !overview && !fund && !offer;
+  const showMetrics = overview || fund || current === 'earnings' || current === 'projects';
+
+  const metricItems = showMetrics ? buildMetrics(data, current, overviewPeriod).filter(([label, icon, route]) => {
+    if (overview) return route ? access(route) : access('earnings') && access('costs');
+    if (current === 'projects' && icon === 'earnings') return access('earnings');
+    if (current === 'earnings' && label === 'Monthly recurring') return access('projects');
+    return true;
+  }) : [];
+  const noAccess = overview && !metricItems.length && !access('offer') && !access('fund') && !['leads', 'bookings', 'projects'].some((s) => access(s));
+
+  const openEditor = (section, row, defaults) => {
+    if (!canAccess(data, section, true)) return;
+    setStatus('');
+    setEditor({ view: section, row, defaults, requestKey: section === 'fund' ? crypto.randomUUID() : undefined, key: Date.now() });
+  };
+
+  const logout = async () => {
+    setMenuOpen(false);
+    setSettingsOpen(false);
+    try { await api('logout', 'POST'); await refresh(); }
+    catch (error) { setStatus(error.message); }
+  };
+
+  const jump = (target, text) => {
+    if (target === current) setSearch(text);
+    else { pendingSearch.current = text; go(target); }
+  };
+
+  const name = data.actor.username || 'owner';
+  const hour = dhakaNow().getUTCHours();
+  const greeting = (hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening') + ', ' + name.charAt(0).toUpperCase() + name.slice(1);
+  const counts = {
+    leads: access('leads') ? data.orders.filter((row) => row.status === 'new').length : 0,
+    bookings: access('bookings') ? data.meetings.filter((row) => row.status === 'scheduled').length : 0,
+    projects: access('projects') ? data.projects.filter((row) => ['active', 'review'].includes(row.status)).length : 0,
+  };
+
+  const navButton = (section, label = views[section]) => access(section) && (
+    <button key={section} type="button" aria-current={current === section ? 'page' : undefined} onClick={() => { setMenuOpen(false); go(section); }}>
+      <Icon name={viewIcons[section]} />{label}
+      {counts[section] ? <span className="nav-count">{digits.format(counts[section])}</span> : null}
+    </button>
+  );
+
+  const step = (unit, delta) => setOverviewPeriod((state) => {
+    if (unit === 'year') return { ...state, mode: 'yearly', year: state.year + delta };
+    const date = new Date(Date.UTC(state.year, state.month + delta, 1));
+    return { mode: 'monthly', year: date.getUTCFullYear(), month: date.getUTCMonth() };
+  });
+
+  const showAdd = titles[current] && access(current, true);
+
+  return (
+    <div className="dashboard">
+      <div className="workspace-shell">
+        <header className="workspace-topbar">
+          <a className="workspace-brand is-light" href="/dashboard"><img src="/assets/growbard-mark.svg" width="30" height="30" alt="" /><strong>Growbard</strong></a>
+          <JumpSearch data={data} access={access} current={current} onSearch={jump} />
+          <div className="topbar-actions">
+            <span className="topbar-time"><Icon name="clock" />{clock} · Dhaka</span>
+            <button type="button" className="topbar-user" aria-label="Account settings" onClick={() => setSettingsOpen(true)}>
+              <span className="user-avatar" aria-hidden="true">{initials(name)}</span><span className="topbar-user-name">{name}</span>
+            </button>
+            <button type="button" className="topbar-menu" aria-label="Workspace menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Icon name="menu" /></button>
+          </div>
+        </header>
+
+        <aside className="workspace-sidebar">
+          <nav aria-label="Dashboard">
+            {navGroups.map((group) => {
+              const items = group.items.map((section) => navButton(section)).filter(Boolean);
+              if (!items.length) return null;
+              return (
+                <div key={group.label || 'main'} className="workspace-group">
+                  {group.label && <p>{group.label}</p>}
+                  {items}
+                </div>
+              );
+            })}
+          </nav>
+          <div className="workspace-sidebar-footer">
+            <button type="button" onClick={() => setSettingsOpen(true)}><Icon name="settings" />Settings</button>
+            <a href="/offer"><Icon name="external" />View website</a>
+            <button type="button" onClick={logout}><Icon name="logout" />Sign out</button>
+          </div>
+        </aside>
+
+        <main className={'workspace-main' + (overview ? ' overview-mode' : '')}>
+          {!overview && <div className="workspace-top"><span>Growbard</span><Icon name="chevron" /><span>{views[current]}</span></div>}
+          <div className="workspace-heading">
+            <div className="workspace-title">
+              <span className="view-icon" data-tone={tones[viewIcons[current]] || 'green'} aria-hidden="true"><Icon name={viewIcons[current]} /></span>
+              <div>
+                <h1 ref={titleRef} className="workspace-page-label" tabIndex={-1}>{overview ? greeting : views[current]}</h1>
+                <p>{viewCopy[current]}</p>
+              </div>
+            </div>
+            {overview && (
+              <div className="overview-period" role="group" aria-label="Overview period">
+                <div className="period-stepper" role="group" aria-label="Month">
+                  <button type="button" className="period-arrow" aria-label="Previous month" onClick={() => step('month', -1)}>←</button>
+                  <button type="button" aria-pressed={overviewPeriod.mode === 'monthly'} onClick={() => setOverviewPeriod((s) => ({ ...s, mode: 'monthly' }))}>
+                    {monthLabel(overviewPeriod.year + '-' + String(overviewPeriod.month + 1).padStart(2, '0'))}
+                  </button>
+                  <button type="button" className="period-arrow" aria-label="Next month" onClick={() => step('month', 1)}>→</button>
+                </div>
+                <div className="period-stepper" role="group" aria-label="Year">
+                  <button type="button" className="period-arrow" aria-label="Previous year" onClick={() => step('year', -1)}>←</button>
+                  <button type="button" aria-pressed={overviewPeriod.mode === 'yearly'} onClick={() => setOverviewPeriod((s) => ({ ...s, mode: 'yearly' }))}>Year · {overviewPeriod.year}</button>
+                  <button type="button" className="period-arrow" aria-label="Next year" onClick={() => step('year', 1)}>→</button>
+                </div>
+              </div>
+            )}
+            {showAdd && (
+              <button type="button" id="new-record" className="btn dark" onClick={() => openEditor(current)}>
+                <Icon name="plus" />{fund ? 'Add fund' : 'New ' + titles[current]}
+              </button>
+            )}
+          </div>
+
+          {status && <p id="dashboard-status" role="status">{status}</p>}
+          {noAccess && <p className="workspace-empty">No sections are available. Ask the owner for access.</p>}
+          {metricItems.length > 0 && <Metrics items={metricItems} access={access} />}
+          {overview && access('earnings') && <IncomeChart data={data} period={overviewPeriod} />}
+          {overview && <OverviewPanels data={data} access={access} />}
+          {tableView && (
+            <Records key={current} data={data} view={current} access={access} filter={filter} setFilter={setFilter} search={search} setSearch={setSearch}
+              period={period} setPeriod={setPeriod} openEditor={openEditor} refresh={refresh} setStatus={setStatus} />
+          )}
+          {fund && <FundHistory deposits={data.deposits} />}
+          {offer && <OfferEditor data={data} canEdit={access('offer', true)} refresh={refresh} setStatus={setStatus} />}
+        </main>
+
+        <nav className="workspace-app-nav" aria-label="Mobile dashboard">
+          {['overview', 'leads', 'bookings', 'projects'].map((section) => navButton(section, section === 'overview' ? 'Home' : views[section]))}
+          <button type="button" className={['offer', 'earnings', 'fund', 'costs'].includes(current) ? 'is-current' : undefined}
+            aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Icon name="more" />More</button>
+        </nav>
+
+        <Modal open={menuOpen} onClose={() => setMenuOpen(false)} className="workspace-menu" labelledBy="workspace-menu-title">
+          <div className="dialog-heading">
+            <h2 id="workspace-menu-title">Workspace</h2>
+            <button type="button" className="btn outline icon-only" aria-label="Close menu" onClick={() => setMenuOpen(false)}><Icon name="close" /></button>
+          </div>
+          <div className="workspace-menu-links">
+            {navButton('offer')}
+            {navButton('earnings')}
+            {(access('fund') || access('costs')) && <p className="workspace-menu-group">Finance</p>}
+            {navButton('fund')}
+            {navButton('costs')}
+            <button type="button" onClick={() => { setMenuOpen(false); setSettingsOpen(true); }}><Icon name="settings" />Settings</button>
+            <a href="/offer"><Icon name="external" />View website</a>
+            <button type="button" onClick={logout}><Icon name="logout" />Sign out</button>
+          </div>
+        </Modal>
+
+        <Modal open={settingsOpen} onClose={() => setSettingsOpen(false)} className="settings-dialog" labelledBy="settings-title">
+          <SettingsDialog data={data} onClose={() => setSettingsOpen(false)} onLogout={logout} />
+        </Modal>
+
+        <Modal open={Boolean(editor)} onClose={() => setEditor(null)} labelledBy="record-title">
+          {editor && <RecordDialog key={editor.key} editor={editor} data={data} access={access} onClose={() => setEditor(null)} refresh={refresh} setStatus={setStatus} />}
+        </Modal>
+      </div>
+    </div>
+  );
+}
