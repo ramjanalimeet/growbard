@@ -42,13 +42,14 @@
 
 .workspace-main { width: 100%; max-width: 1500px; margin-inline: auto; min-width: 0; padding: 0 clamp(22px,4vw,52px) 46px; }
 .workspace-top,.workspace-heading,.workspace-toolbar,.workspace-search,.workspace-editor-actions,.dialog-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.workspace-heading[hidden] ~ .workspace-records,.workspace-heading[hidden] ~ .workspace-editor { margin-top: 12px; }
 .workspace-top { color: var(--dash-muted); padding: 15px 0; border-bottom: 1px solid var(--dash-line); font-size: 12px; }
 .workspace-time { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .workspace-time .workspace-icon { width: 14px; height: 14px; }
-.workspace-heading { justify-content: flex-end; margin: 11px 0 12px; }
+.workspace-heading { min-height: 40px; margin: 12px 0; }
 .login-view h1 { margin: 0; font-size: clamp(27px,4vw,39px); letter-spacing: -.045em; }
-.workspace-page-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.workspace-page-label { font-size: 22px; font-weight: 750; line-height: 1.2; letter-spacing: -.025em; }
+.workspace-page-label:focus { outline: none; }
+.overview-mode .workspace-heading { position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .metric-icon,.empty-icon { display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--dash-soft); color: var(--dash-accent); }
 
 .dashboard .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 8px 13px; border-radius: 8px; font: 650 13px/1.25 system-ui, sans-serif; cursor: pointer; }
@@ -136,6 +137,7 @@ a.metric-card:hover { border-color: #9bb9a0; background: #fbfefb; }
   .workspace-app-header .btn { min-width: 49px; min-height: 49px; padding: 0; }
   .workspace-main { padding: 0 13px calc(93px + env(safe-area-inset-bottom)); }
   .workspace-heading { margin: 9px 0 10px; }
+  .workspace-page-label { font-size: 20px; }
   .workspace-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-bottom: 17px; }
   .metric-card { padding: 11px 12px; }
   .workspace-app-nav { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 3px; position: fixed; z-index: 4; inset: auto 0 0; padding: 5px 7px calc(5px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--dash-line); box-shadow: 0 -5px 20px #243c2412; }

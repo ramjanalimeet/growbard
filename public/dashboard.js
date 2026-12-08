@@ -384,7 +384,6 @@ function render() {
   const add = $('#new-record');
   const addView = current;
   add.hidden = !titles[addView];
-  $('.workspace-heading').hidden = add.hidden;
   add.querySelector('span').textContent = fund ? 'Add fund' : titles[addView] ? 'New ' + titles[addView] : '';
   add.onclick = () => openEditor(addView);
   for (const item of document.querySelectorAll('[data-view]')) {
