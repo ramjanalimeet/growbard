@@ -27,6 +27,7 @@ const paths = {
   chat: 'M5 18.5 6 15.2A7.5 7.5 0 1 1 9 18.6l-4 .9Zm4.5-8.5h5m-5 3h3',
   chevronDown: 'm6.5 9.5 5.5 5.5 5.5-5.5',
   user: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4.5 20a7.5 7.5 0 0 1 15 0',
+  users: 'M12.5 8.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM3 19.5a6 6 0 0 1 12 0M15.5 5.2a3.5 3.5 0 0 1 0 6.6M17.5 14a6 6 0 0 1 3.5 5.5',
 };
 
 export default function Icon({ name, className = 'workspace-icon' }) {
