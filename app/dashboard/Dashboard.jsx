@@ -5,7 +5,7 @@ import Icon from './Icon';
 import { ActionButton, Badge, Detail, Modal, StageSelect } from './ui';
 import { LeadDrawer, ProjectDrawer } from './Drawers';
 import {
-  api, billingLabels, canAccess, cents, clockTime, datePart, dateLabel, dhakaNow, dhakaTime, digits, emptyCopy,
+  api, billingLabels, canAccess, categoryColor, costCategories, costCategoryGroups, marketingCategories, cents, clockTime, datePart, dateLabel, dhakaNow, dhakaTime, digits, emptyCopy,
   fieldsByView, formatMoney, headerKind, headers, initials, ledgerFields, pageEmoji, statusColor, ledgerTotal, monthLabel, moneyHeaders, navGroups,
   routes, rowsFor, stages, titles, tone, tones, userSections, viewCopy, viewIcons, views,
 } from './lib';
@@ -164,8 +164,13 @@ function buildMetrics(data, current, period) {
   }
   if (current === 'costs') {
     const thisMonth = datePart(new Date().toISOString()).slice(0, 7);
+    const monthPaid = (row) => row.booked_on.startsWith(thisMonth);
+    const marketing = (status, row) => status === 'settled' && marketingCategories.includes(row.category) && monthPaid(row);
+    const meta = total('costs', (status, row) => marketing(status, row) && row.category === 'meta_ads');
+    const google = total('costs', (status, row) => marketing(status, row) && row.category === 'google_ads');
     return [
-      [monthLabel(thisMonth) + ' paid', 'calendar', '', cents(total('costs', (status, row) => status === 'settled' && row.booked_on.startsWith(thisMonth)))],
+      ['Paid this month', 'calendar', '', cents(total('costs', (status, row) => status === 'settled' && monthPaid(row))), monthLabel(thisMonth)],
+      ['Marketing this month', 'megaphone', '', cents(total('costs', marketing)), 'Meta Ads ' + cents(meta) + ' · Google Ads ' + cents(google)],
       ['Pending costs', 'clock', '', cents(total('costs', (status) => status === 'pending'))],
       ['Total paid', 'costs', '', cents(total('costs', isSettled))],
       ['Project costs', 'folder', '', cents(total('costs', (status, row) => status === 'settled' && row.project_id != null)), 'Paid costs linked to projects'],
@@ -345,14 +350,19 @@ function OverviewPanels({ data, access }) {
 
 /* ---------- Records table ---------- */
 
+export const defaultFilter = (view) => (view === 'leads' ? 'new' : 'all');
+
 function Records({ data, view, access, filter, setFilter, search, setSearch, period, setPeriod, openEditor, refresh, setStatus, onOpen }) {
   const projectFor = (id) => data.projects.find((project) => project.id === id);
   const projectName = (id) => projectFor(id)?.title || '—';
   const earnings = view === 'earnings';
+  const costs = view === 'costs';
+  const category = costs ? period : '';
+  const inCategory = (row) => !category || (category === 'marketing' ? marketingCategories.includes(row.category) : row.category === category);
   const needle = search.trim().toLowerCase();
   const rows = rowsFor(data, view).filter((row) => (filter === 'all' || row.status === filter) &&
-    (!earnings || !period || row.booked_on.startsWith(period)) &&
-    [...Object.values(row), projectName(row.project_id), projectFor(row.project_id)?.client]
+    (!earnings || !period || row.booked_on.startsWith(period)) && inCategory(row) &&
+    [...Object.values(row), projectName(row.project_id), projectFor(row.project_id)?.client, costCategories[row.category]]
       .some((value) => String(value ?? '').toLowerCase().includes(needle)));
   const count = digits.format(rows.length) + (rows.length === 1 ? ' record' : ' records');
   const received = rows.reduce((sum, row) => sum + (row.status === 'settled' ? row.amount : 0), 0);
@@ -397,26 +407,30 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
         project?.client || '', project ? billingLabels[project.billing_type] : '', <Badge key="s" view={view} status={row.status} />, row.notes,
         cents(row.amount), editButton(row)];
     }
-    return [row.title, cents(row.amount), <Badge key="s" view={view} status={row.status} />, dateLabel(row.booked_on), projectName(row.project_id), row.notes, editButton(row)];
+    return [row.title, <span key="k" className="workspace-chip" data-color={categoryColor[row.category] || 'default'}>{costCategories[row.category] || 'Other'}</span>,
+      cents(row.amount), <Badge key="s" view={view} status={row.status} />, dateLabel(row.booked_on), projectName(row.project_id), row.notes, editButton(row)];
   };
 
   const drawerView = view === 'leads' || view === 'projects';
   const actionsAllowed = !drawerView && access(view, true);
   const labels = drawerView || actionsAllowed ? headers[view] : headers[view].slice(0, -1);
   const isMoney = (label) => moneyHeaders.includes(label) && view !== 'leads';
-  const hasFilters = needle || filter !== 'all' || (earnings && period);
+  const hasFilters = needle || filter !== defaultFilter(view) || ((earnings || costs) && period);
+  const canCreate = titles[view] && view !== 'earnings' && access(view, true);
 
   let body;
   if (!rows.length) {
-    const [title, description] = hasFilters ? ['No matches', 'Try a different search or clear the filters.'] : emptyCopy[view];
+    const onlyNew = !hasFilters && filter === 'new' && rowsFor(data, view).length > 0;
+    const [title, description] = hasFilters ? ['No matches', 'Try a different search or clear the filters.']
+      : onlyNew ? ['No new leads', 'Every lead has been picked up. Open All to see them.'] : emptyCopy[view];
     body = (
       <div className="workspace-empty">
         <span className="empty-icon" aria-hidden="true"><Icon name={hasFilters ? 'search' : viewIcons[view]} /></span>
         <strong>{title}</strong>
         <p>{description}</p>
-        {hasFilters
-          ? <ActionButton label="Clear filters" onAction={() => { setSearch(''); setFilter('all'); setPeriod(''); }} />
-          : titles[view] && access(view, true) && <ActionButton label={'New ' + titles[view]} icon="plus" onAction={() => openEditor(view)} />}
+        {hasFilters || onlyNew
+          ? <ActionButton label={onlyNew ? 'Show all leads' : 'Clear filters'} onAction={() => { setSearch(''); setFilter('all'); setPeriod(''); }} />
+          : canCreate && <ActionButton label={'New ' + titles[view]} icon="plus" onAction={() => openEditor(view)} />}
       </div>
     );
   } else {
@@ -454,7 +468,7 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
       {earnings && <div className="fund-costs-heading"><h2>Payment history</h2></div>}
       <div className="workspace-toolbar">
         <div className="workspace-tabs" role="group" aria-label="Filter by status">
-          {[['all', 'All'], ...Object.entries(stages[view])].map(([key, label]) => (
+          {(view === 'leads' ? [...Object.entries(stages[view]), ['all', 'All']] : [['all', 'All'], ...Object.entries(stages[view])]).map(([key, label]) => (
             <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>
               {label}<span className="tab-count">{digits.format(key === 'all' ? rowsFor(data, view).length : rowsFor(data, view).filter((row) => row.status === key).length)}</span>
             </button>
@@ -469,12 +483,25 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
               </select>
             </label>
           )}
+          {costs && (
+            <label className="period-field">Category
+              <select value={period} onChange={(event) => setPeriod(event.target.value)}>
+                <option value="">All categories</option>
+                <option value="marketing">All marketing</option>
+                {costCategoryGroups.map(([group, items]) => (
+                  <optgroup key={group} label={group}>
+                    {Object.entries(items).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+          )}
           <div className="workspace-search-field">
             <Icon name="search" />
             <input type="search" aria-label="Search records" value={search} onChange={(event) => setSearch(event.target.value)}
-              placeholder={earnings ? 'Search earnings…' : view === 'projects' ? 'Search projects…' : 'Search…'} />
+              placeholder={earnings ? 'Search earnings…' : view === 'projects' ? 'Search projects…' : costs ? 'Search costs…' : 'Search…'} />
           </div>
-          <span aria-live="polite">{earnings ? count + ' · ' + cents(received) : count}</span>
+          <span aria-live="polite">{earnings || costs ? count + ' · ' + cents(costs ? rows.reduce((sum, row) => sum + (row.status !== 'void' ? row.amount : 0), 0) : received) : count}</span>
         </div>
       </div>
       <div className="workspace-list">{body}</div>
@@ -535,6 +562,7 @@ function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
   const { view, row, defaults = {}, requestKey } = editor;
 
   const fields = [...(fieldsByView[view] || ledgerFields)].filter(([name]) => name !== 'project_id' || (view !== 'fund' && access('projects')));
+  if (view === 'costs') fields.splice(1, 0, ['category', 'Category', 'category']);
   if (view !== 'fund') fields.push(['status', 'Status', 'status']);
   if (view !== 'bookings') fields.push(['notes', 'Notes', 'textarea', 1000]);
 
@@ -550,6 +578,19 @@ function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
         <label key={name}>{label}
           <select name={name} required={Boolean(required)} defaultValue={String(value)}>
             {options.map(([key, caption]) => <option key={key} value={key}>{caption}</option>)}
+          </select>
+        </label>
+      );
+    }
+    if (type === 'category') {
+      return (
+        <label key={name}>{label}
+          <select name={name} defaultValue={value || 'general'}>
+            {costCategoryGroups.map(([group, items]) => (
+              <optgroup key={group} label={group}>
+                {Object.entries(items).map(([key, caption]) => <option key={key} value={key}>{caption}</option>)}
+              </optgroup>
+            ))}
           </select>
         </label>
       );
@@ -806,7 +847,7 @@ export default function Dashboard() {
   useEffect(() => {
     const sync = (initial) => {
       setView(hashView());
-      setFilter('all');
+      setFilter(pendingSearch.current ? 'all' : defaultFilter(hashView()));
       setPeriod('');
       setSearch(pendingSearch.current);
       pendingSearch.current = '';
@@ -908,7 +949,7 @@ export default function Dashboard() {
     return { mode: 'monthly', year: date.getUTCFullYear(), month: date.getUTCMonth() };
   });
 
-  const showAdd = titles[current] && access(current, true);
+  const showAdd = titles[current] && current !== 'earnings' && access(current, true);
   const openRecord = (view, row) => setDrawer({ type: view, id: view === 'leads' ? row.reference : row.id });
   const drawerLead = drawer?.type === 'leads' && access('leads') ? data.orders.find((row) => row.reference === drawer.id) : undefined;
   const drawerProject = drawer?.type === 'projects' && access('projects') ? data.projects.find((row) => row.id === drawer.id) : undefined;
