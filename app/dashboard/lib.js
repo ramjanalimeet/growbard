@@ -75,7 +75,7 @@ export const fieldsByView = {
   bookings: [['title', 'Booking subject', 'text', 120, true], ['starts', 'Date and time (Dhaka)', 'datetime-local', 0, true]],
   projects: [['title', 'Project name', 'text', 120, true], ['client', 'Client', 'text', 100],
     ['billing_type', 'Billing type', 'billing'], ['starts_on', 'Start date', 'date'], ['due', 'End / due date', 'date'],
-    ['monthly_rate', 'Monthly rate (BDT)', 'number'], ['estimated_value', 'Estimated project value (BDT)', 'number']],
+    ['estimated_value', 'Project value (BDT)', 'number'], ['monthly_rate', 'Monthly rate (BDT)', 'number']],
 };
 export const ledgerFields = [['title', 'Description', 'text', 120, true], ['amount', 'Amount (BDT)', 'number', 0, true], ['booked_on', 'Date', 'date', 0, true], ['project_id', 'Project', 'project']];
 

@@ -27,21 +27,31 @@ function go(view) {
 function LoginView({ onSignedIn }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [reveal, setReveal] = useState(false);
+  const points = [
+    ['inbox', 'Every lead in one inbox', 'From the first message on your website to a signed project.'],
+    ['folder', 'Projects with their money', 'Client details, payments and costs side by side.'],
+    ['balance', 'Your fund at a glance', 'Income, Meta and Google ad spend, and what is left.'],
+  ];
   return (
     <main className="login-view">
-      <div className="login-panel">
-        <div className="login-intro">
-          <a className="workspace-brand is-light" href="/offer"><img src="/assets/growbard-mark.svg" width="36" height="36" alt="" /><strong>Growbard</strong></a>
-          <div>
-            <p className="login-kicker">Growbard workspace</p>
-            <h2>Leads, projects and finance in one calm place.</h2>
-            <ul className="login-points">
-              <li>Follow every lead from first message to project</li>
-              <li>Track bookings, payments and costs together</li>
-              <li>See your company fund at a glance</li>
-            </ul>
-          </div>
+      <section className="login-brand" aria-label="About Growbard">
+        <a className="login-logo" href="/offer"><img src="/assets/growbard-mark.svg" width="34" height="34" alt="" /><strong>Growbard</strong></a>
+        <div className="login-brand-copy">
+          <h2>Leads, projects and finance in one calm place.</h2>
+          <ul className="login-points">
+            {points.map(([icon, title, text]) => (
+              <li key={title}><span className="login-point-icon"><Icon name={icon} /></span><span><strong>{title}</strong><small>{text}</small></span></li>
+            ))}
+          </ul>
         </div>
+        <div className="login-preview" aria-hidden="true">
+          <div><small>New leads</small><strong>24</strong><i style={{ width: '72%' }} /></div>
+          <div><small>Income this month</small><strong>৳1,84,500</strong><i style={{ width: '58%' }} /></div>
+          <div><small>Marketing spend</small><strong>৳22,300</strong><i style={{ width: '34%' }} /></div>
+        </div>
+      </section>
+      <section className="login-side">
         <form className="login-card" onSubmit={async (event) => {
           event.preventDefault();
           const form = event.currentTarget;
@@ -54,14 +64,27 @@ function LoginView({ onSignedIn }) {
           } catch (failure) { setError(failure.message); }
           finally { setBusy(false); }
         }}>
-          <h1>Welcome back</h1>
-          <p className="login-sub">Sign in to manage your workspace.</p>
-          <label>Username <input name="username" maxLength={32} autoComplete="username" autoCapitalize="none" placeholder="owner" /></label>
-          <label>Password <input name="password" type="password" required autoComplete="current-password" /></label>
-          <button className="btn dark full-button" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-          <p id="login-error" role="status">{error}</p>
+          <a className="login-logo is-compact" href="/offer"><img src="/assets/growbard-mark.svg" width="30" height="30" alt="" /><strong>Growbard</strong></a>
+          <div className="login-heading">
+            <h1>Welcome back</h1>
+            <p>Sign in to your Growbard workspace.</p>
+          </div>
+          <label>Username
+            <span className="login-input"><Icon name="user" />
+              <input name="username" maxLength={32} autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="owner" autoFocus /></span>
+          </label>
+          <label>Password
+            <span className="login-input"><Icon name="lock" />
+              <input name="password" type={reveal ? 'text' : 'password'} required autoComplete="current-password" placeholder="Your password" />
+              <button type="button" className="login-reveal" onClick={() => setReveal((value) => !value)} aria-label={reveal ? 'Hide password' : 'Show password'}>{reveal ? 'Hide' : 'Show'}</button>
+            </span>
+          </label>
+          <p id="login-error" role="alert">{error}</p>
+          <button className="btn dark login-submit" disabled={busy}>{busy ? <><span className="spinner" aria-hidden="true" />Signing in…</> : <>Sign in<Icon name="arrow" /></>}</button>
+          <p className="login-foot"><Icon name="check" />Secure sign-in · Asia/Dhaka</p>
+          <a className="login-back" href="/offer"><Icon name="external" />Back to website</a>
         </form>
-      </div>
+      </section>
     </main>
   );
 }
@@ -101,7 +124,7 @@ function SearchPalette({ open, onClose, data, access, current, onSearch, onOpenR
       <h2 id="search-title" className="visually-hidden">Search</h2>
       <div className="search-field">
         <Icon name="search" />
-        <input autoFocus type="search" autoComplete="off" placeholder="Search leads, projects, bookings or pages…" aria-label="Search"
+        <input autoFocus type="text" autoComplete="off" spellCheck={false} placeholder="Search leads, projects, bookings or pages…" aria-label="Search"
           role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" value={query}
           aria-activedescendant={results[active] ? 'search-' + results[active].key : undefined}
           onChange={(event) => { setQuery(event.target.value); setActive(0); }}
@@ -109,6 +132,7 @@ function SearchPalette({ open, onClose, data, access, current, onSearch, onOpenR
             if (event.key === 'ArrowDown') { event.preventDefault(); setActive((i) => Math.min(i + 1, results.length - 1)); }
             else if (event.key === 'ArrowUp') { event.preventDefault(); setActive((i) => Math.max(i - 1, 0)); }
             else if (event.key === 'Enter') { event.preventDefault(); choose(results[active]); }
+            else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose(); }
           }} />
         <kbd>esc</kbd>
       </div>
@@ -513,27 +537,58 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
 
 function OfferEditor({ data, canEdit, refresh, setStatus }) {
   const [busy, setBusy] = useState(false);
+  const initial = { headline: data.offer?.headline || '', description: data.offer?.description || '', button: data.offer?.button || '' };
+  const [draft, setDraft] = useState(initial);
+  const changed = Object.keys(initial).some((key) => initial[key] !== draft[key]);
+  const update = (key) => (event) => setDraft((current) => ({ ...current, [key]: event.target.value }));
+  const counter = (key, max) => <span className={'char-count' + (draft[key].length > max * 0.9 ? ' is-near' : '')}>{draft[key].length}/{max}</span>;
   return (
-    <form key={JSON.stringify(data.offer)} className="workspace-editor" onSubmit={async (event) => {
-      event.preventDefault();
-      setBusy(true);
-      setStatus('');
-      try {
-        await api('offer', 'PATCH', Object.fromEntries(new FormData(event.currentTarget)));
-        await refresh();
-        setStatus('Offer page changes published.');
-      } catch (error) { setStatus(error.message); }
-      finally { setBusy(false); }
-    }}>
-      <div className="workspace-editor-heading"><h2>Hero content</h2><p>These fields update the public offer page.</p></div>
-      <label>Hero headline<input name="headline" required maxLength={110} readOnly={!canEdit} defaultValue={data.offer?.headline} /></label>
-      <label>Hero description<textarea name="description" rows={4} required maxLength={340} readOnly={!canEdit} defaultValue={data.offer?.description} /></label>
-      <label>Order button label<input name="button" required maxLength={36} readOnly={!canEdit} defaultValue={data.offer?.button} /></label>
-      <div className="workspace-editor-actions">
-        <a className="btn outline" href="/offer"><Icon name="external" />View offer page</a>
-        {canEdit && <button className="btn dark" disabled={busy}><Icon name="publish" />Publish changes</button>}
-      </div>
-    </form>
+    <div className="offer-editor">
+      <form className="offer-form" onSubmit={async (event) => {
+        event.preventDefault();
+        setBusy(true);
+        setStatus('');
+        try {
+          await api('offer', 'PATCH', draft);
+          await refresh();
+          setStatus('Offer page changes published.');
+        } catch (error) { setStatus(error.message); }
+        finally { setBusy(false); }
+      }}>
+        <div className="offer-card">
+          <div className="offer-card-head">
+            <span><strong>Hero content</strong><small>The first thing visitors see on your offer page.</small></span>
+            {changed && <span className="workspace-chip" data-color="yellow">Unpublished changes</span>}
+          </div>
+          <div className="offer-fields">
+            <label className="field"><span className="field-row"><span className="field-label">Headline</span>{counter('headline', 110)}</span>
+              <input name="headline" required maxLength={110} readOnly={!canEdit} value={draft.headline} onChange={update('headline')} /></label>
+            <label className="field"><span className="field-row"><span className="field-label">Description</span>{counter('description', 340)}</span>
+              <textarea name="description" rows={4} required maxLength={340} readOnly={!canEdit} value={draft.description} onChange={update('description')} /></label>
+            <label className="field"><span className="field-row"><span className="field-label">Order button label</span>{counter('button', 36)}</span>
+              <input name="button" required maxLength={36} readOnly={!canEdit} value={draft.button} onChange={update('button')} /></label>
+          </div>
+          <div className="offer-card-foot">
+            <a className="btn outline" href="/offer" target="_blank" rel="noopener"><Icon name="external" />View offer page</a>
+            <span className="record-foot-spacer" />
+            {canEdit && changed && <button type="button" className="btn ghost" onClick={() => setDraft(initial)}>Discard</button>}
+            {canEdit && <button className="btn dark" disabled={busy || !changed}>{busy ? <span className="spinner" aria-hidden="true" /> : <Icon name="publish" />}Publish changes</button>}
+          </div>
+        </div>
+      </form>
+      <aside className="offer-preview" aria-label="Live preview">
+        <p className="offer-preview-label"><span className="live-dot" aria-hidden="true" />Live preview</p>
+        <div className="offer-preview-frame">
+          <div className="offer-preview-bar"><i /><i /><i /><span>growbard · offer</span></div>
+          <div className="offer-preview-hero">
+            <img src="/assets/growbard-logo.svg" alt="" height="22" />
+            <h3>{draft.headline || 'Your headline'}</h3>
+            <p>{draft.description || 'Your description'}</p>
+            <span className="offer-preview-button">{draft.button || 'Button'} →</span>
+          </div>
+        </div>
+      </aside>
+    </div>
   );
 }
 
@@ -553,6 +608,15 @@ function FundHistory({ deposits }) {
   );
 }
 
+const dialogCopy = {
+  costs: 'Track an expense, from ad spend to software.',
+  earnings: 'Record a payment received for a project.',
+  projects: 'Set up the project, its billing and value.',
+  bookings: 'Schedule a call or meeting in Dhaka time.',
+  fund: 'Add money put into the company.',
+};
+const fullWidthFields = ['title', 'notes', 'status', 'starts'];
+
 function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -560,37 +624,57 @@ function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
   const [confirmation, setConfirmation] = useState('');
   const [deleteError, setDeleteError] = useState('');
   const { view, row, defaults = {}, requestKey } = editor;
+  const project = view === 'projects';
 
   const fields = [...(fieldsByView[view] || ledgerFields)].filter(([name]) => name !== 'project_id' || (view !== 'fund' && access('projects')));
   if (view === 'costs') fields.splice(1, 0, ['category', 'Category', 'category']);
   if (view !== 'fund') fields.push(['status', 'Status', 'status']);
   if (view !== 'bookings') fields.push(['notes', 'Notes', 'textarea', 1000]);
+  const [statusValue, setStatusValue] = useState(() => row?.status || defaults.status || (project ? 'planned' : Object.keys(stages[view] || { x: 1 })[0]));
 
   const title = deleting ? 'Delete ' + titles[view] : view === 'fund' ? 'Add fund' : (row ? 'Edit ' : 'New ') + titles[view];
+  const subtitle = deleting ? 'This cannot be undone.' : row ? (row.title || '') : dialogCopy[view];
 
   const field = ([name, label, type, max, required]) => {
     let value = row?.[name] ?? defaults[name] ?? '';
-    if (['status', 'project', 'billing'].includes(type)) {
-      const options = type === 'status' ? Object.entries(stages[view]) : type === 'billing' ? Object.entries(billingLabels)
-        : [['', 'Select a project'], ...data.projects.map((project) => [project.id, project.title])];
-      value ||= view === 'projects' && type === 'status' ? 'planned' : options[0][0];
+    const wide = fullWidthFields.includes(name) || type === 'textarea' || (name === 'project_id' && view !== 'costs');
+    const caption = <span className="field-label">{label}{required ? <i aria-hidden="true">*</i> : null}</span>;
+    if (type === 'status') {
       return (
-        <label key={name}>{label}
-          <select name={name} required={Boolean(required)} defaultValue={String(value)}>
-            {options.map(([key, caption]) => <option key={key} value={key}>{caption}</option>)}
-          </select>
-        </label>
+        <fieldset key={name} className="field is-wide status-field">
+          <legend className="field-label">{label}</legend>
+          <div className="status-options" role="radiogroup">
+            {Object.entries(stages[view]).map(([key, text]) => (
+              <label key={key} className={statusValue === key ? 'is-on' : undefined} data-color={statusColor(key)}>
+                <input type="radio" name="status" value={key} checked={statusValue === key} onChange={() => setStatusValue(key)} />
+                <span className="status-dot" aria-hidden="true" />{text}
+              </label>
+            ))}
+          </div>
+        </fieldset>
       );
     }
     if (type === 'category') {
       return (
-        <label key={name}>{label}
+        <label key={name} className="field">{caption}
           <select name={name} defaultValue={value || 'general'}>
             {costCategoryGroups.map(([group, items]) => (
               <optgroup key={group} label={group}>
-                {Object.entries(items).map(([key, caption]) => <option key={key} value={key}>{caption}</option>)}
+                {Object.entries(items).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
               </optgroup>
             ))}
+          </select>
+        </label>
+      );
+    }
+    if (type === 'project' || type === 'billing') {
+      const options = type === 'billing' ? Object.entries(billingLabels)
+        : [['', 'No project'], ...data.projects.map((item) => [item.id, item.title])];
+      value ||= options[0][0];
+      return (
+        <label key={name} className={'field' + (wide ? ' is-wide' : '')}>{caption}
+          <select name={name} required={Boolean(required)} defaultValue={String(value)}>
+            {options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
           </select>
         </label>
       );
@@ -599,22 +683,36 @@ function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
     if (name === 'starts') value = datePart(row?.starts);
     if (name === 'booked_on' && !row) value = datePart(new Date().toISOString()).slice(0, 10);
     const common = { name, required: Boolean(required), defaultValue: value, maxLength: max || undefined };
+    if (type === 'textarea') {
+      return <label key={name} className="field is-wide">{caption}<textarea rows={3} placeholder="Optional details" {...common} /></label>;
+    }
+    if (type === 'number') {
+      return (
+        <label key={name} className="field">{caption}
+          <span className="money-input"><span aria-hidden="true">৳</span>
+            <input type="number" inputMode="decimal" {...common} min={name === 'amount' ? '0.01' : '0'} step="0.01" placeholder="0.00" /></span>
+        </label>
+      );
+    }
     return (
-      <label key={name}>{label}
-        {type === 'textarea' ? <textarea rows={3} {...common} />
-          : <input type={type} {...common} min={type === 'number' ? (name === 'amount' ? '0.01' : '0') : undefined} step={type === 'number' ? '0.01' : undefined} />}
+      <label key={name} className={'field' + (wide ? ' is-wide' : '')}>{caption}
+        <input type={type} {...common} placeholder={name === 'title' ? (view === 'costs' ? 'e.g. Meta Ads — December campaign' : view === 'bookings' ? 'e.g. Discovery call with client' : view === 'projects' ? 'e.g. Website redesign' : view === 'fund' ? 'e.g. Owner investment' : 'e.g. Advance payment') : name === 'client' ? 'Client or business name' : undefined} />
       </label>
     );
   };
 
   return (
-    <>
-      <div className="dialog-heading">
-        <h2 id="record-title">{title}</h2>
-        <button type="button" className="btn outline icon-only" aria-label="Close dialog" onClick={onClose}><Icon name="close" /></button>
+    <div className={'record-dialog' + (deleting ? ' is-deleting' : '')}>
+      <div className="record-head">
+        <span className="record-head-icon" data-tone={deleting ? 'danger' : tones[viewIcons[view]] || 'slate'}><Icon name={deleting ? 'trash' : viewIcons[view] || 'page'} /></span>
+        <div className="record-head-text">
+          <h2 id="record-title">{title}</h2>
+          {subtitle && <p>{subtitle}</p>}
+        </div>
+        <button type="button" className="btn ghost icon-only" aria-label="Close dialog" onClick={onClose}><Icon name="close" /></button>
       </div>
       {!deleting ? (
-        <form onSubmit={async (event) => {
+        <form className="record-form" onSubmit={async (event) => {
           event.preventDefault();
           const body = Object.fromEntries(new FormData(event.currentTarget));
           const route = routes[view];
@@ -630,16 +728,19 @@ function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
           } catch (failure) { setError(failure.message); }
           finally { setBusy(false); }
         }}>
-          <div className="record-fields">{fields.map(field)}</div>
-          <p id="record-error" role="alert">{error}</p>
-          <div className="workspace-editor-actions">
-            {row?.id && view !== 'projects' && <button type="button" className="btn danger" onClick={() => { setDeleting(true); setConfirmation(''); setDeleteError(''); }}><Icon name="trash" />Delete</button>}
+          <div className="record-body">
+            <div className="record-fields">{fields.map(field)}</div>
+            <p id="record-error" role="alert">{error}</p>
+          </div>
+          <div className="record-foot">
+            {row?.id && !project && <button type="button" className="btn ghost danger-text" onClick={() => { setDeleting(true); setConfirmation(''); setDeleteError(''); }}><Icon name="trash" />Delete</button>}
+            <span className="record-foot-spacer" />
             <button type="button" className="btn outline" onClick={onClose}>Cancel</button>
-            <button className="btn dark" disabled={busy}><Icon name="check" />Save changes</button>
+            <button className="btn dark" disabled={busy}>{busy ? <span className="spinner" aria-hidden="true" /> : <Icon name="check" />}{row ? 'Save changes' : view === 'fund' ? 'Add fund' : 'Create'}</button>
           </div>
         </form>
       ) : (
-        <form id="delete-confirmation" onSubmit={async (event) => {
+        <form id="delete-confirmation" className="record-form" onSubmit={async (event) => {
           event.preventDefault();
           if (confirmation !== 'Confirm') return;
           setBusy(true);
@@ -652,18 +753,25 @@ function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
           } catch (failure) { setDeleteError(failure.message); }
           finally { setBusy(false); }
         }}>
-          <p id="delete-description">This permanently deletes the record. Type <strong>Confirm</strong> to continue.</p>
-          {view === 'projects' && <p>Linked payments and costs will remain in the ledger.</p>}
-          <label>Confirmation<input autoFocus required autoComplete="off" spellCheck={false} aria-describedby="delete-description"
-            value={confirmation} disabled={busy} onChange={(event) => setConfirmation(event.target.value)} /></label>
-          <p id="delete-error" role="alert">{deleteError}</p>
-          <div className="workspace-editor-actions">
+          <div className="record-body">
+            <div className="delete-summary">
+              <strong>{row.title}</strong>
+              {row.amount != null && <span>{cents(row.amount)}</span>}
+            </div>
+            <p id="delete-description">This permanently deletes the record. Type <strong>Confirm</strong> to continue.</p>
+            <label className="field is-wide"><span className="field-label">Confirmation</span>
+              <input autoFocus required autoComplete="off" spellCheck={false} aria-describedby="delete-description" placeholder="Confirm"
+                value={confirmation} disabled={busy} onChange={(event) => setConfirmation(event.target.value)} /></label>
+            <p id="delete-error" role="alert">{deleteError}</p>
+          </div>
+          <div className="record-foot">
             <button type="button" className="btn outline" onClick={() => setDeleting(false)}>Back</button>
-            <button type="submit" className="btn danger" disabled={busy || confirmation !== 'Confirm'}>Delete record</button>
+            <span className="record-foot-spacer" />
+            <button type="submit" className="btn danger" disabled={busy || confirmation !== 'Confirm'}><Icon name="trash" />Delete record</button>
           </div>
         </form>
       )}
-    </>
+    </div>
   );
 }
 
@@ -963,7 +1071,24 @@ export default function Dashboard() {
 
   const access = useCallback((section, edit = false) => canAccess(data, section, edit), [data]);
 
-  if (phase === 'loading') return <div className="dashboard"><p className="boot-status">Loading dashboard…</p></div>;
+  useEffect(() => {
+    if (!status) return undefined;
+    const timer = setTimeout(() => setStatus(''), 4200);
+    return () => clearTimeout(timer);
+  }, [status]);
+
+  if (phase === 'loading') {
+    return (
+      <div className="dashboard" aria-busy="true">
+        <div className="boot-skeleton" aria-label="Loading dashboard">
+          <aside className="sk-sidebar"><i className="sk sk-brand" />{[1, 2, 3, 4, 5, 6, 7].map((n) => <i key={n} className="sk sk-nav" />)}</aside>
+          <main className="sk-main"><i className="sk sk-top" /><i className="sk sk-title" />
+            <div className="sk-cards">{[1, 2, 3, 4, 5].map((n) => <i key={n} className="sk sk-card" />)}</div>
+            <i className="sk sk-panel" /></main>
+        </div>
+      </div>
+    );
+  }
   if (phase === 'error') return <div className="dashboard"><p className="boot-status">{bootError}</p></div>;
   if (phase === 'login') return <div className="dashboard"><LoginView onSignedIn={refresh} /></div>;
 
@@ -1079,7 +1204,7 @@ export default function Dashboard() {
               </button>
             </div>
           </header>
-          <div className="workspace-page">
+          <div className="workspace-page" key={current}>
           <div className="workspace-heading">
             <div className="workspace-title">
               <span className="page-icon" aria-hidden="true"><Icon name={viewIcons[current]} /></span>
@@ -1111,7 +1236,7 @@ export default function Dashboard() {
             )}
           </div>
 
-          {status && <p id="dashboard-status" role="status">{status}</p>}
+
           {noAccess && <p className="workspace-empty">No sections are available. Ask the owner for access.</p>}
           {metricItems.length > 0 && <Metrics items={metricItems} access={access} />}
           {overview && access('earnings') && <IncomeChart data={data} period={overviewPeriod} />}
@@ -1133,6 +1258,12 @@ export default function Dashboard() {
         <ProjectDrawer project={drawerProject} data={data} access={access} onClose={() => setDrawer(null)} refresh={refresh} setStatus={setStatus}
           openEditor={openEditor} openLead={(reference) => setDrawer({ type: 'leads', id: reference })} />
 
+        <div className="toast-region" aria-live="polite">
+          {status && <p id="dashboard-status" role="status" key={status} data-tone={/saved|deleted|published|created|added|updated|signed/i.test(status) ? 'success' : 'error'}>
+            <Icon name={/saved|deleted|published|created|added|updated|signed/i.test(status) ? 'check' : 'close'} /><span>{status}</span>
+            <button type="button" aria-label="Dismiss" onClick={() => setStatus('')}><Icon name="close" /></button></p>}
+        </div>
+
         <nav className="workspace-app-nav" aria-label="Mobile dashboard">
           {['overview', 'leads', 'bookings', 'projects'].map((section) => navButton(section, section === 'overview' ? 'Home' : views[section]))}
           <button type="button" className={['offer', 'earnings', 'fund', 'costs'].includes(current) ? 'is-current' : undefined}
@@ -1140,19 +1271,22 @@ export default function Dashboard() {
         </nav>
 
         <Modal open={menuOpen} onClose={() => setMenuOpen(false)} className="workspace-menu" labelledBy="workspace-menu-title">
-          <div className="dialog-heading">
-            <h2 id="workspace-menu-title">Workspace</h2>
-            <button type="button" className="btn outline icon-only" aria-label="Close menu" onClick={() => setMenuOpen(false)}><Icon name="close" /></button>
+          <div className="menu-sheet-head">
+            <span className="user-avatar">{initials(data.actor.username)}</span>
+            <span className="menu-sheet-who"><strong id="workspace-menu-title">{data.actor.username}</strong><small>{data.actor.owner ? 'Owner' : 'Team member'} · Growbard</small></span>
+            <button type="button" className="btn ghost icon-only" aria-label="Close menu" onClick={() => setMenuOpen(false)}><Icon name="close" /></button>
           </div>
           <div className="workspace-menu-links">
+            {(access('offer') || access('earnings')) && <p className="workspace-menu-group">More pages</p>}
             {navButton('offer')}
             {navButton('earnings')}
             {(access('fund') || access('costs')) && <p className="workspace-menu-group">Finance</p>}
             {navButton('fund')}
             {navButton('costs')}
+            <p className="workspace-menu-group">Account</p>
             <button type="button" onClick={() => { setMenuOpen(false); setSettingsOpen(true); }}><Icon name="settings" />Settings</button>
             <a href="/offer"><Icon name="external" />View website</a>
-            <button type="button" onClick={logout}><Icon name="logout" />Sign out</button>
+            <button type="button" className="is-danger" onClick={logout}><Icon name="logout" />Sign out</button>
           </div>
         </Modal>
 
@@ -1160,7 +1294,7 @@ export default function Dashboard() {
           <SettingsDialog data={data} onClose={() => setSettingsOpen(false)} onLogout={logout} />
         </Modal>
 
-        <Modal open={Boolean(editor)} onClose={() => setEditor(null)} labelledBy="record-title">
+        <Modal open={Boolean(editor)} onClose={() => setEditor(null)} className="record-modal" labelledBy="record-title">
           {editor && <RecordDialog key={editor.key} editor={editor} data={data} access={access} onClose={() => setEditor(null)} refresh={refresh} setStatus={setStatus} />}
         </Modal>
       </div>
