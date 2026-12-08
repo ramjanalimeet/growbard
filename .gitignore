@@ -2,6 +2,9 @@ node_modules/
 data/
 .env
 dist/
+.next/
+.open-next/
 .wrangler/
 .dev.vars
 .dev.vars.*
+cloudflare-env.d.ts
