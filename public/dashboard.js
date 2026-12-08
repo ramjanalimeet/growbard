@@ -155,8 +155,14 @@ function projectName(id) {
   return projectFor(id)?.title || '—';
 }
 
+function access(view, edit = false) {
+  if (view === 'overview') return true;
+  const level = data?.actor.permissions[view];
+  return Boolean(data?.actor.owner || level === 'edit' || (!edit && level === 'view'));
+}
+
 function cells(view, row) {
-  const edit = () => action('Edit', () => openEditor(view, row), 'edit');
+  const edit = () => access(view, true) ? action('Edit', () => openEditor(view, row), 'edit') : '';
   if (view === 'leads') {
     const phone = el('a', row.phone);
     phone.href = 'tel:' + row.phone;
@@ -164,20 +170,22 @@ function cells(view, row) {
     contact.append(el('small'));
     contact.lastElementChild.append(phone);
     const project = data.projects.find((item) => item.lead_reference === row.reference);
-    const button = action(project ? 'View project' : 'Create project', async () => {
+    const canOpen = project ? access('projects') : access('leads', true) && access('projects', true);
+    const button = canOpen ? action(project ? 'View project' : 'Create project', async () => {
       if (!project) await api('orders/' + row.reference + '/project', 'POST');
       location.hash = 'projects';
       await refresh();
       const target = data.projects.find((item) => item.lead_reference === row.reference);
-      if (target) openEditor('projects', target);
-    }, project ? 'folder' : 'plus');
+      if (target && access('projects', true)) openEditor('projects', target);
+    }, project ? 'folder' : 'plus') : '';
     return [contact, detail(row.business || '—', [row.area, row.category].filter(Boolean).join(' · ')),
-      stageSelect(view, row), time.format(new Date(row.created)), detail(row.message || '—', row.reference), button];
+      (access(view, true) ? stageSelect(view, row) : badge(view, row.status)), time.format(new Date(row.created)), detail(row.message || '—', row.reference), button];
   }
-  if (view === 'bookings') return [row.title, stageSelect(view, row), time.format(new Date(row.starts)), edit()];
+  if (view === 'bookings') return [row.title, (access(view, true) ? stageSelect(view, row) : badge(view, row.status)), time.format(new Date(row.starts)), edit()];
   if (view === 'projects') {
     const actions = el('div', null, 'record-actions');
-    actions.append(edit(), action('Record payment', () => openEditor('earnings', null, {
+    if (access(view, true)) actions.append(edit());
+    if (access('earnings', true)) actions.append(action('Record payment', () => openEditor('earnings', null, {
       title: 'Payment for ' + row.title,
       project_id: row.id,
       status: 'settled',
@@ -185,7 +193,7 @@ function cells(view, row) {
     const received = ledgerTotal('earnings', (status, entry) => status === 'settled' && entry.project_id === row.id);
     return [detail(row.title, row.lead_reference), row.client, badge(view, row.status), billingLabels[row.billing_type],
       dateLabel(row.starts_on), dateLabel(row.due), row.billing_type === 'monthly' ? money.format(row.monthly_rate / 100) : '',
-      money.format(received / 100), actions];
+      access('earnings') ? money.format(received / 100) : '', actions.childElementCount ? actions : ''];
   }
   if (view === 'earnings') {
     const project = projectFor(row.project_id);
@@ -233,7 +241,7 @@ function renderTable() {
         render();
         $('#record-search').focus();
       }));
-    } else if (titles[view]) {
+    } else if (titles[view] && access(view, true)) {
       empty.append(action('New ' + titles[view], () => openEditor(view), 'plus'));
     }
     list.replaceChildren(empty);
@@ -242,7 +250,9 @@ function renderTable() {
   const table = el('table');
   table.setAttribute('role', 'table');
   const header = table.createTHead().insertRow();
-  const labels = headers[view];
+  const actionsAllowed = access(view, true) ||
+    (view === 'projects' && access('earnings', true)) || (view === 'leads' && access('projects'));
+  const labels = actionsAllowed ? headers[view] : headers[view].slice(0,-1);
   const moneyColumn = (label) => ['Amount','Monthly recurring','Received'].includes(label) && view !== 'leads';
   labels.forEach((label) => {
     const th = el('th', label);
@@ -307,11 +317,12 @@ function metrics() {
     ];
   }
   if (current === 'fund') {
+    const summary = data.fundSummary;
     return [
-      ['Available Fund', 'balance', '', money.format((earnings + deposits - costs) / 100), 'Received income + deposits − paid costs'],
-      ['Total Projects', 'folder', 'projects', digits.format(data.projects.length)],
-      ['Total Costs', 'costs', 'costs', money.format(ledgerTotal('costs', (status) => status !== 'void') / 100), 'Paid and pending costs'],
-      ['Income Received', 'earnings', 'earnings', money.format(earnings / 100)],
+      ['Available Fund', 'balance', '', money.format((summary.income + deposits - summary.paid) / 100), 'Received income + deposits − paid costs'],
+      ['Total Projects', 'folder', 'projects', digits.format(summary.projects)],
+      ['Total Costs', 'costs', 'costs', money.format(summary.costs / 100), 'Paid and pending costs'],
+      ['Income Received', 'earnings', 'earnings', money.format(summary.income / 100)],
     ];
   }
   const monthly = overviewPeriod === 'monthly';
@@ -410,14 +421,15 @@ function render() {
   const overview = current === 'overview';
   const fund = current === 'fund';
   const earnings = current === 'earnings';
+  $('#workspace-no-access').hidden = true;
   const showMetrics = overview || fund || earnings || current === 'projects';
   $('.workspace-main').classList.toggle('overview-mode', overview);
   $('.workspace-top').hidden = overview;
-  $('#income-chart').hidden = !overview;
+  $('#income-chart').hidden = !overview || !access('earnings');
   $('#overview-period').hidden = !overview;
   if (overview) {
     renderOverviewControls();
-    renderIncomeChart();
+    if (access('earnings')) renderIncomeChart();
   }
   $('#payment-history-heading').hidden = !earnings;
   $('#period-field').hidden = !earnings;
@@ -431,13 +443,18 @@ function render() {
   $('#view-title').textContent = views[current];
   const add = $('#new-record');
   const addView = current;
-  add.hidden = !titles[addView];
+  add.hidden = !titles[addView] || !access(addView, true);
   add.querySelector('span').textContent = fund ? 'Add fund' : titles[addView] ? 'New ' + titles[addView] : '';
   add.onclick = () => openEditor(addView);
   for (const item of document.querySelectorAll('[data-view]')) {
+    item.hidden = !access(item.dataset.view);
     if (item.dataset.view === current) item.setAttribute('aria-current', 'page');
     else item.removeAttribute('aria-current');
   }
+  for (const group of document.querySelectorAll('.workspace-group')) {
+    group.hidden = !group.querySelector('[data-view]:not([hidden])');
+  }
+  $('.workspace-menu-group').hidden = !['fund','costs'].some((section) => access(section));
   $('#mobile-more').classList.toggle('is-current', ['offer','earnings','fund','costs'].includes(current));
   $('#records').hidden = offer || fund || overview;
   $('#offer-editor').hidden = !offer;
@@ -446,19 +463,30 @@ function render() {
   $('#fund-history').hidden = !fund;
   if (fund) renderDeposits();
   if (offer) {
+    for (const field of $('#offer-editor').querySelectorAll('input, textarea')) field.readOnly = !access('offer', true);
+    $('#offer-editor button[type=submit], #offer-editor button:not([type])').hidden = !access('offer', true);
     for (const [key, value] of Object.entries(data.offer)) $('#offer-editor').elements.namedItem(key).value = value;
     return;
   }
   if (showMetrics) {
-    $('#metrics').replaceChildren(...metrics().map(([label, icon, route, value, note]) => {
-      const card = el(route ? 'a' : 'article', null, 'metric-card');
-      if (route) card.href = '#' + route;
+    const visibleMetrics = metrics().filter(([label, icon, route]) => {
+      if (overview) return route ? access(route) : access('earnings') && access('costs');
+      if (current === 'projects' && icon === 'earnings') return access('earnings');
+      if (current === 'earnings' && label === 'Monthly recurring') return access('projects');
+      return true;
+    });
+    $('#metrics').hidden = visibleMetrics.length === 0;
+    $('#workspace-no-access').hidden = !overview || visibleMetrics.length > 0 || access('offer') || access('fund');
+    $('#metrics').replaceChildren(...visibleMetrics.map(([label, icon, route, value, note]) => {
+      const link = route && access(route);
+      const card = el(link ? 'a' : 'article', null, 'metric-card');
+      if (link) card.href = '#' + route;
       if (icon === 'balance' || label === 'Available fund') card.classList.add('metric-balance');
       const top = el('span', null, 'metric-top');
       const mark = el('span', null, 'metric-icon');
       mark.append(makeIcon(icon));
       top.append(mark);
-      if (route) top.append(makeIcon('arrow'));
+      if (link) top.append(makeIcon('arrow'));
       card.append(top, el('small', label), el('strong', value));
       if (note) card.append(el('small', note, 'metric-note'));
       return card;
@@ -485,6 +513,8 @@ function render() {
 async function refresh() {
   try {
     data = await api('dashboard');
+    if (!access(current)) current = 'overview';
+    document.querySelector('[data-settings-panel=users]').hidden = !data.actor.owner;
     $('#login-view').hidden = true;
     $('#dashboard-view').hidden = false;
     $('#boot-status').hidden = true;
@@ -494,6 +524,7 @@ async function refresh() {
     if (error.status === 401) {
       data = undefined;
       $('#record-dialog').close();
+      $('#settings-dialog').close();
       $('#login-view').hidden = false;
       $('#dashboard-view').hidden = true;
       $('#boot-status').hidden = true;
@@ -515,6 +546,7 @@ const fieldsByView = {
 const ledgerFields = [['title','Description','text',120,true],['amount','Amount (BDT)','number',0,true],['booked_on','Date','date',0,true],['project_id','Project','project']];
 
 function openEditor(view, row, defaults = {}) {
+  if (!access(view, true)) return;
   $('#dashboard-status').textContent = '';
   editing = { view, id:row?.id, requestKey:view === 'fund' ? crypto.randomUUID() : undefined };
   $('#record-title').textContent = view === 'fund' ? 'Add fund' : (row ? 'Edit ' : 'New ') + titles[view];
@@ -522,7 +554,7 @@ function openEditor(view, row, defaults = {}) {
   $('#record-form').hidden = false;
   $('#delete-confirmation').hidden = true;
   $('#delete-record').hidden = !row?.id;
-  const fields = [...(fieldsByView[view] || (view === 'fund' ? ledgerFields.slice(0,3) : ledgerFields))];
+  const fields = [...(fieldsByView[view] || ledgerFields)].filter(([name]) => name !== 'project_id' || (view !== 'fund' && access('projects')));
   if (view !== 'fund') fields.push(['status','Status','status']);
   if (view !== 'bookings') fields.push(['notes','Notes','textarea',1000]);
   $('#record-fields').replaceChildren(...fields.map(([name,label,type,max,required]) => {
@@ -685,10 +717,126 @@ matchMedia('(max-width: 740px)').addEventListener('change', (event) => {
 for (const logout of document.querySelectorAll('[data-logout]')) {
   logout.onclick = async () => {
     if (workspaceMenu.open) workspaceMenu.close();
+    if ($('#settings-dialog').open) $('#settings-dialog').close();
     try { await api('logout', 'POST'); await refresh(); }
     catch (error) { $('#dashboard-status').textContent = error.message; }
   };
 }
+const userSections = {
+  leads:'Leads', bookings:'Bookings', projects:'Projects', earnings:'Earnings',
+  costs:'Costs', fund:'Company Fund', offer:'Landing Page',
+};
+const userEditor = $('#user-editor');
+let editingUser;
+let usersRequest = 0;
+const permissionFields = $('#user-permissions');
+for (const [key, name] of Object.entries(userSections)) {
+  const label = el('label', name);
+  const select = el('select');
+  select.name = 'permission_' + key;
+  for (const [value, caption] of [['none','No access'],['view','View only'],['edit','Can edit']]) {
+    select.add(new Option(caption, value));
+  }
+  label.append(select);
+  permissionFields.append(label);
+}
+
+function editUser(user) {
+  editingUser = user?.id;
+  userEditor.reset();
+  userEditor.elements.username.value = user?.username || '';
+  userEditor.elements.active.checked = user?.active ?? true;
+  userEditor.elements.password.type = 'password';
+  userEditor.elements.password.required = !user;
+  userEditor.elements.password.placeholder = user ? 'Leave blank to keep the current password' : 'At least 12 characters';
+  for (const key of Object.keys(userSections)) {
+    userEditor.elements['permission_' + key].value = user?.permissions[key] || 'none';
+  }
+  $('#user-editor-title').textContent = user ? 'Edit user' : 'Add user';
+  $('#user-editor-error').textContent = '';
+  userEditor.hidden = false;
+  userEditor.elements.username.focus();
+}
+
+async function loadUsers() {
+  const request = ++usersRequest;
+  const output = $('#users-status');
+  output.textContent = 'Loading users…';
+  try {
+    const { users } = await api('users');
+    if (request !== usersRequest) return;
+    $('#user-list').replaceChildren(...users.map((user) => {
+      const row = el('li');
+      const description = el('div');
+      const sections = Object.keys(user.permissions).length;
+      description.append(el('strong', user.username), el('small',
+        (user.active ? 'Active' : 'Disabled') + ' · ' + sections + (sections === 1 ? ' section' : ' sections')));
+      row.append(description, action('Edit user', () => editUser(user), 'edit'));
+      return row;
+    }));
+    output.textContent = users.length ? '' : 'No team users yet.';
+  } catch (error) {
+    if (request === usersRequest) output.textContent = error.message;
+  }
+}
+
+function settingsPanel(panel) {
+  const users = panel === 'users' && data.actor.owner;
+  $('#settings-general').hidden = users;
+  $('#settings-users').hidden = !users;
+  for (const tab of document.querySelectorAll('[data-settings-panel]')) {
+    tab.setAttribute('aria-pressed', String(tab.dataset.settingsPanel === (users ? 'users' : 'general')));
+  }
+  if (users) loadUsers();
+}
+for (const button of document.querySelectorAll('[data-settings]')) {
+  button.onclick = () => {
+    if (workspaceMenu.open) workspaceMenu.close();
+    $('#settings-username').textContent = data.actor.username;
+    $('#settings-role').textContent = data.actor.owner ? 'Owner' : 'Team member';
+    settingsPanel('general');
+    $('#settings-dialog').showModal();
+  };
+}
+$('#settings-dialog').addEventListener('close', () => {
+  usersRequest += 1;
+  userEditor.reset();
+  userEditor.hidden = true;
+  $('#user-list').replaceChildren();
+});
+for (const tab of document.querySelectorAll('[data-settings-panel]')) tab.onclick = () => settingsPanel(tab.dataset.settingsPanel);
+$('#add-user').onclick = () => editUser(null);
+$('#cancel-user').onclick = () => {
+  userEditor.reset();
+  userEditor.hidden = true;
+  $('#add-user').focus();
+};
+$('#generate-password').onclick = () => {
+  const input = userEditor.elements.password;
+  input.value = crypto.randomUUID();
+  input.type = 'text';
+  input.focus();
+  input.select();
+};
+userEditor.onsubmit = async (event) => {
+  event.preventDefault();
+  const id = editingUser;
+  const fields = userEditor.elements;
+  const permissions = Object.fromEntries(Object.keys(userSections).map((key) => [key, fields['permission_' + key].value]));
+  const body = { username:fields.username.value, password:fields.password.value, active:fields.active.checked, permissions };
+  const button = userEditor.querySelector('button[type=submit]');
+  button.disabled = true;
+  $('#user-editor-error').textContent = '';
+  try {
+    await api(id ? 'users/' + id : 'users', id ? 'PATCH' : 'POST', body);
+    userEditor.reset();
+    userEditor.hidden = true;
+    await loadUsers();
+    $('#add-user').focus();
+  } catch (error) { $('#user-editor-error').textContent = error.message; }
+  finally { button.disabled = false; }
+};
+
 function makeIcon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('class','workspace-icon');
@@ -711,7 +859,7 @@ function syncView() {
   const candidate = location.hash.slice(1);
   const aliases = { orders:'leads', contacts:'leads', meetings:'bookings' };
   const view = Object.hasOwn(aliases,candidate) ? aliases[candidate] : candidate;
-  current = Object.hasOwn(views,view) ? view : 'overview';
+  current = Object.hasOwn(views,view) && (!data || access(view)) ? view : 'overview';
   filter = 'all';
   period = '';
   $('#dashboard-status').textContent = '';

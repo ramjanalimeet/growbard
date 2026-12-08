@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "start": "node server.cjs",
-    "check": "node --check server.cjs && node --check worker.mjs && node --check api.mjs && node --check workspace-api.mjs && node --check public/site.js && node --check public/dashboard.js",
+    "check": "node --check server.cjs && node --check worker.mjs && node --check api.mjs && node --check workspace-api.mjs && node --check workspace-users.mjs && node --check public/site.js && node --check public/dashboard.js",
     "build": "node scripts/build-assets.mjs",
     "dev:worker": "npm run build && wrangler d1 migrations apply DB --local && wrangler dev",
     "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy"

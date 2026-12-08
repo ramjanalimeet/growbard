@@ -1,3 +1,4 @@
+import { canAccess, listUsers, memberLogin, normalizeUsername, requireAccess, saveUser } from './workspace-users.mjs';
 import { addFundDeposit, convertLead, getOffer, getWorkspace, saveRecord, updateOffer } from './workspace-api.mjs';
 
 const orderStatuses = ['new', 'contacted', 'in_progress', 'completed', 'closed'];
@@ -94,9 +95,11 @@ export async function handleApi(request, { db, password, address, secure }) {
     const cookieAttributes = '; Path=/; HttpOnly; SameSite=Strict' + (secure ? '; Secure' : '');
     const now = Date.now();
     if (method === 'POST' && pathname === '/api/login') {
-      const supplied = (await readBody(request)).password;
+      const body = await readBody(request);
+      const supplied = body.password;
+      const username = normalizeUsername(body.username);
       if (typeof supplied !== 'string' || supplied.length > 512) {
-        throw problem('Incorrect password.', 401);
+        throw problem('Incorrect username or password.', 401);
       }
       const key = hex(await digest(address));
       await db.prepare('DELETE FROM login_attempts WHERE expires <= ?').bind(now).run();
@@ -106,41 +109,67 @@ export async function handleApi(request, { db, password, address, secure }) {
         RETURNING count
       `).bind(key, now + 600_000).first();
       if (attempt.count > 8) throw problem('Too many attempts. Please try again later.', 429);
-      if (!(await passwordsMatch(supplied, password))) throw problem('Incorrect password.', 401);
+      const owner = !username || username === 'owner';
+      const member = owner ? null : await memberLogin(db, username, supplied);
+      if (owner ? !await passwordsMatch(supplied, password) : !member) throw problem('Incorrect username or password.', 401);
       const token = randomHex(32);
       const tokenKey = hex(await digest(token + password));
       await db.prepare('DELETE FROM dashboard_sessions WHERE expires <= ?').bind(now).run();
       await db.prepare('DELETE FROM login_attempts WHERE address = ?').bind(key).run();
-      await db.prepare('INSERT INTO dashboard_sessions (token, expires) VALUES (?, ?)').bind(tokenKey, now + sessionDuration).run();
+      await db.prepare('INSERT INTO dashboard_sessions (token, expires, user_id, user_version) VALUES (?, ?, ?, ?)')
+        .bind(tokenKey, now + sessionDuration, member?.id ?? null, member?.session_version ?? null).run();
       return send(200, { ok: true }, 'growbard_session=' + token + cookieAttributes + '; Max-Age=28800');
     }
     const token = sessionToken(request);
     if (!token) throw problem('Please sign in to the dashboard.', 401);
     const tokenKey = hex(await digest(token + password));
-    const session = await db.prepare('SELECT 1 FROM dashboard_sessions WHERE token = ? AND expires > ?')
+    const session = await db.prepare(`SELECT s.user_id, u.username, u.permissions
+      FROM dashboard_sessions s LEFT JOIN workspace_users u ON u.id = s.user_id
+      WHERE s.token = ? AND s.expires > ?
+      AND (s.user_id IS NULL OR (u.active = 1 AND s.user_version = u.session_version))`)
       .bind(tokenKey, now).first();
     if (!session) throw problem('Please sign in to the dashboard.', 401);
+    const actor = {
+      owner: session.user_id == null,
+      username: session.username || 'owner',
+      permissions: session.permissions ? JSON.parse(session.permissions) : {},
+    };
     if (method === 'POST' && pathname === '/api/logout') {
       await db.prepare('DELETE FROM dashboard_sessions WHERE token = ?').bind(tokenKey).run();
       return send(200, { ok: true }, 'growbard_session=' + cookieAttributes + '; Max-Age=0');
     }
+    const userRoute = /^\/api\/users(?:\/(\d{1,12}))?$/.exec(pathname);
+    if (userRoute) {
+      if (!actor.owner) throw problem('Only the workspace owner can manage users.', 403);
+      if (method === 'GET' && !userRoute[1]) return send(200, { users:await listUsers(db) });
+      if ((method === 'POST' && !userRoute[1]) || (method === 'PATCH' && userRoute[1])) {
+        await saveUser(db, userRoute[1] ? Number(userRoute[1]) : null, await readBody(request));
+        return send(userRoute[1] ? 200 : 201, { ok:true });
+      }
+    }
     if (method === 'GET' && pathname === '/api/dashboard') {
-      return send(200, {
-        ...await getWorkspace(db),
-        orders: (await db.prepare('SELECT * FROM orders ORDER BY created DESC').all()).results,
-        meetings: (await db.prepare('SELECT * FROM meetings ORDER BY starts').all()).results,
-      });
+      const allowed = (section) => canAccess(actor, section);
+      const [workspace, orders, meetings] = await Promise.all([
+        getWorkspace(db, allowed),
+        allowed('leads') ? db.prepare('SELECT * FROM orders ORDER BY created DESC').all() : { results:[] },
+        allowed('bookings') ? db.prepare('SELECT * FROM meetings ORDER BY starts').all() : { results:[] },
+      ]);
+      return send(200, { ...workspace, orders:orders.results, meetings:meetings.results, actor });
     }
     if (method === 'POST' && pathname === '/api/fund-deposits') {
+      requireAccess(actor, 'fund', true);
       await addFundDeposit(db, await readBody(request));
       return send(201, { ok: true });
     }
     if (method === 'PATCH' && pathname === '/api/offer') {
+      requireAccess(actor, 'offer', true);
       await updateOffer(db, await readBody(request));
       return send(200, { ok: true });
     }
     const leadProject = /^\/api\/orders\/([A-F0-9]{12})\/project$/.exec(pathname);
     if (method === 'POST' && leadProject) {
+      requireAccess(actor, 'leads', true);
+      requireAccess(actor, 'projects', true);
       if (!await convertLead(db, leadProject[1])) throw problem('Lead not found.', 404);
       return send(200, { ok: true });
     }
@@ -155,6 +184,7 @@ export async function handleApi(request, { db, password, address, secure }) {
         ledger: 'DELETE FROM ledger WHERE id = ? AND kind = ?',
       };
       if (table === 'ledger' && !['earnings', 'costs'].includes(kind)) throw problem('Select a valid record type.');
+      requireAccess(actor, table === 'ledger' ? kind : table === 'meetings' ? 'bookings' : 'projects', true);
       const values = table === 'ledger' ? [Number(id), kind] : [Number(id)];
       const result = await db.prepare(statements[table]).bind(...values).run();
       if (!result.meta.changes) throw problem('Record not found.', 404);
@@ -162,13 +192,20 @@ export async function handleApi(request, { db, password, address, secure }) {
     }
     const record = /^\/api\/(projects|ledger)(?:\/(\d{1,12}))?$/.exec(pathname);
     if (record && ((method === 'POST' && !record[2]) || (method === 'PATCH' && record[2]))) {
-      if (!await saveRecord(db, record[1], record[2] ? Number(record[2]) : null, await readBody(request))) {
+      const body = await readBody(request);
+      if (record[1] === 'ledger' && !['earnings','costs'].includes(body.kind)) throw problem('Select a valid record type.');
+      requireAccess(actor, record[1] === 'ledger' ? body.kind : 'projects', true);
+      if (record[1] === 'ledger' && Object.hasOwn(body, 'project_id') && !canAccess(actor, 'projects')) {
+        throw problem('You do not have permission to assign a project.', 403);
+      }
+      if (!await saveRecord(db, record[1], record[2] ? Number(record[2]) : null, body)) {
         throw problem('Record not found.', 404);
       }
       return send(record[2] ? 200 : 201, { ok: true });
     }
     const order = /^\/api\/orders\/([A-F0-9]{12})$/.exec(pathname);
     if (method === 'PATCH' && order) {
+      requireAccess(actor, 'leads', true);
       const { status } = await readBody(request);
       if (!orderStatuses.includes(status)) throw problem('Select a valid status.');
       const updated = await db.prepare('UPDATE orders SET status = ? WHERE reference = ?').bind(status, order[1]).run();
@@ -179,6 +216,7 @@ export async function handleApi(request, { db, password, address, secure }) {
     }
     const meeting = /^\/api\/meetings(?:\/(\d{1,12}))?$/.exec(pathname);
     if (meeting && ((method === 'POST' && !meeting[1]) || (method === 'PATCH' && meeting[1]))) {
+      requireAccess(actor, 'bookings', true);
       const body = await readBody(request);
       const status = body.status || 'scheduled';
       if (!meetingStatuses.includes(status)) throw problem('Select a valid status.');

@@ -24,14 +24,27 @@ function invalid(message) {
   throw Object.assign(new Error(message), { status: 400 });
 }
 
-export async function getWorkspace(db) {
-  const [projects, ledger, deposits, offer] = await Promise.all([
-    db.prepare('SELECT * FROM projects ORDER BY id DESC').all(),
-    db.prepare('SELECT * FROM ledger ORDER BY booked_on DESC, id DESC').all(),
-    db.prepare('SELECT id, title, amount, booked_on, notes FROM fund_deposits ORDER BY booked_on DESC, id DESC').all(),
-    getOffer(db),
+export async function getWorkspace(db, allowed) {
+  const empty = { results:[] };
+  const [projects, ledger, deposits, offer, fundSummary] = await Promise.all([
+    allowed('projects') ? db.prepare('SELECT * FROM projects ORDER BY id DESC').all() : empty,
+    allowed('earnings') || allowed('costs') ? db.prepare(`SELECT * FROM ledger
+      WHERE (kind = 'earnings' AND ? = 1) OR (kind = 'costs' AND ? = 1)
+      ORDER BY booked_on DESC, id DESC`).bind(Number(allowed('earnings')), Number(allowed('costs'))).all() : empty,
+    allowed('fund') ? db.prepare('SELECT id, title, amount, booked_on, notes FROM fund_deposits ORDER BY booked_on DESC, id DESC').all() : empty,
+    allowed('offer') ? getOffer(db) : null,
+    allowed('fund') ? db.prepare(`SELECT
+      coalesce(sum(CASE WHEN kind='earnings' AND status='settled' THEN amount END),0) AS income,
+      coalesce(sum(CASE WHEN kind='costs' AND status='settled' THEN amount END),0) AS paid,
+      coalesce(sum(CASE WHEN kind='costs' AND status!='void' THEN amount END),0) AS costs,
+      (SELECT count(*) FROM projects) AS projects FROM ledger`).first() : null,
   ]);
-  return { projects: projects.results, ledger: ledger.results, deposits: deposits.results, offer: offer || defaultOffer };
+  const canSeeProjects = allowed('projects');
+  const rows = canSeeProjects ? ledger.results : ledger.results.map((row) => ({ ...row, project_id:null }));
+  return {
+    projects: projects.results, ledger: rows, deposits: deposits.results, fundSummary,
+    offer: allowed('offer') ? offer || defaultOffer : null,
+  };
 }
 
 function positiveAmount(value) {
@@ -120,11 +133,11 @@ export async function saveRecord(db, table, id, body) {
         !await db.prepare('SELECT 1 FROM projects WHERE id = ?').bind(projectId).first())) {
       invalid('Select an existing project.');
     }
-    statement = id ? 'UPDATE ledger SET title=?, amount=?, booked_on=?, status=?, project_id=?, notes=? WHERE id=? AND kind=?'
+    statement = id ? 'UPDATE ledger SET title=?, amount=?, booked_on=?, status=?, project_id=CASE WHEN ? = 1 THEN ? ELSE project_id END, notes=? WHERE id=? AND kind=?'
       : 'INSERT INTO ledger (title, amount, booked_on, status, project_id, notes, kind) VALUES (?, ?, ?, ?, ?, ?, ?)';
-    values = [title, Math.round(Number(amountInput) * 100), bookedOn, status, projectId, notes];
-    if (id) values.push(id, kind);
-    else values.push(kind);
+    values = [title, Math.round(Number(amountInput) * 100), bookedOn, status];
+    if (id) values.push(Number(Object.hasOwn(body,'project_id')), projectId, notes, id, kind);
+    else values.push(projectId, notes, kind);
     return (await db.prepare(statement).bind(...values).run()).meta.changes > 0;
   }
   if (id) values.push(id);

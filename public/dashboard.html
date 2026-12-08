@@ -5,6 +5,7 @@
   <form id="login-form" class="card">
     <a class="workspace-brand" href="/offer"><img src="/assets/growbard-mark.svg" width="35" height="35" alt=""><strong>Growbard</strong></a>
     <h1>Sign in to Growbard</h1>
+    <label>Username <input name="username" maxlength="32" autocomplete="username" autocapitalize="none" placeholder="owner"></label>
     <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
     <button class="btn dark full-button">Sign in</button>
     <p id="login-error" role="status"></p>
@@ -32,7 +33,7 @@
         <button type="button" data-view="costs" data-icon="costs">Costs</button>
       </div>
     </nav>
-    <div class="workspace-sidebar-footer"><a href="/offer" data-icon="external">View website</a><button type="button" data-logout data-icon="logout">Sign out</button></div>
+    <div class="workspace-sidebar-footer"><button type="button" data-settings data-icon="settings">Settings</button><a href="/offer" data-icon="external">View website</a><button type="button" data-logout data-icon="logout">Sign out</button></div>
   </aside>
   <header class="workspace-app-header">
     <a class="workspace-brand" href="/dashboard"><img src="/assets/growbard-mark.svg" width="35" height="35" alt=""><strong>Growbard</strong></a>
@@ -57,6 +58,7 @@
       <button type="button" id="new-record" class="btn dark" data-icon="plus" hidden><span></span></button>
     </div>
     <p id="dashboard-status" role="status"></p>
+    <p id="workspace-no-access" class="workspace-empty" hidden>No sections are available. Ask the owner for access.</p>
     <section id="metrics" class="workspace-metrics" aria-label="Business summary" hidden></section>
     <section id="income-chart" class="workspace-records income-chart" aria-labelledby="income-chart-title" hidden>
       <div class="income-chart-heading">
@@ -103,9 +105,44 @@
       <p class="workspace-menu-group">Finance Management</p>
       <button type="button" data-view="fund" data-icon="balance">Company Fund</button>
       <button type="button" data-view="costs" data-icon="costs">Costs</button>
+      <button type="button" data-settings data-icon="settings">Settings</button>
       <a href="/offer" data-icon="external">View website</a>
       <button type="button" data-logout data-icon="logout">Sign out</button>
     </div>
+  </dialog>
+  <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-heading">
+      <h2 id="settings-title">Settings</h2>
+      <form method="dialog"><button class="btn outline" data-icon="close" aria-label="Close settings"></button></form>
+    </div>
+    <div class="settings-tabs" role="group" aria-label="Settings sections">
+      <button type="button" class="btn outline" data-settings-panel="general" aria-pressed="true">General</button>
+      <button type="button" class="btn outline" data-settings-panel="users" aria-pressed="false" hidden>Users</button>
+    </div>
+    <section id="settings-general" class="settings-panel" aria-label="General settings">
+      <dl class="settings-account"><div><dt>Signed in as</dt><dd id="settings-username"></dd></div><div><dt>Account</dt><dd id="settings-role"></dd></div><div><dt>Time zone</dt><dd>Asia/Dhaka</dd></div></dl>
+      <div class="workspace-editor-actions"><a href="/offer" class="btn outline" data-icon="external">View website</a><button type="button" class="btn outline" data-logout data-icon="logout">Sign out</button></div>
+    </section>
+    <section id="settings-users" class="settings-panel" aria-label="User accounts" hidden>
+      <div class="settings-users-heading"><h3>User access</h3><button type="button" id="add-user" class="btn dark" data-icon="plus">Add user</button></div>
+      <p id="users-status" role="status"></p>
+      <ul id="user-list" class="user-list"></ul>
+      <form id="user-editor" class="user-editor" hidden>
+        <h3 id="user-editor-title">Add user</h3>
+        <div class="user-credentials">
+          <label>Username<input name="username" required minlength="3" maxlength="32" autocomplete="off" autocapitalize="none"></label>
+          <div><label>Password<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password"></label><button type="button" id="generate-password" class="btn outline">Generate password</button></div>
+        </div>
+        <fieldset class="user-permissions">
+          <legend>Section permissions</legend>
+          <p>Can edit allows adding, updating, and deleting records where available.</p>
+          <div id="user-permissions"></div>
+        </fieldset>
+        <label class="user-active"><input name="active" type="checkbox" checked> Allow account to sign in</label>
+        <p id="user-editor-error" role="alert"></p>
+        <div class="workspace-editor-actions"><button type="button" class="btn outline" id="cancel-user">Cancel</button><button type="submit" class="btn dark">Save user</button></div>
+      </form>
+    </section>
   </dialog>
   <dialog id="record-dialog" aria-labelledby="record-title">
     <div class="dialog-heading"><h2 id="record-title"></h2><button type="button" class="btn outline" id="close-record" data-icon="close" aria-label="Close dialog"></button></div>
