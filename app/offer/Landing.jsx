@@ -132,7 +132,7 @@ function Memo() {
         <div className="lp-memo-total"><span>মোট মূল্য</span><s>৳৫২,০০০</s></div>
         <div className="lp-memo-offer">
           <span><small>অফার মূল্য</small><strong>৳২৪,৮০০</strong></span>
-          <span className="lp-memo-save">সাশ্রয়<b>৳২৭,২০০</b></span>
+          <span className="lp-memo-badge">{icons.check}বিশেষ অফার</span>
         </div>
         <p className="lp-memo-note">{icons.shield}সব কিছু সহ এককালীন মূল্য — কোনো লুকানো খরচ নেই</p>
       </aside>

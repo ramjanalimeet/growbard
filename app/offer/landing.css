@@ -109,8 +109,8 @@
 .lp-memo-offer>span:first-child{display:grid;line-height:1.1}
 .lp-memo-offer small{margin-bottom:6px;color:var(--leaf-d);font-size:13.5px;font-weight:750}
 .lp-memo-offer strong{font-size:clamp(32px,3.4vw,42px);font-weight:850;letter-spacing:-.03em;color:var(--ink)}
-.lp-memo-save{display:grid;justify-items:end;padding:8px 13px;border-radius:13px;background:#fff3d6;border:1px solid #f4dfa8;color:#8a5a00;font-size:12px;font-weight:700;line-height:1.3}
-.lp-memo-save b{font-size:15.5px;color:#6d4600}
+.lp-memo-badge{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;background:linear-gradient(140deg,#57b215,#2a7008);color:#fff;font-size:13px;font-weight:750;white-space:nowrap;box-shadow:0 6px 14px #3c94123a}
+.lp-memo-badge .offer-icon{width:14px;height:14px;stroke-width:2.8}
 .lp-memo-note{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:13px}
 .lp-memo-note .offer-icon{width:16px;height:16px;color:var(--leaf)}
 
