@@ -15,7 +15,9 @@ const aliases = { orders: 'leads', contacts: 'leads', meetings: 'bookings' };
 function hashView() {
   const candidate = typeof location === 'undefined' ? '' : location.hash.slice(1);
   const view = Object.hasOwn(aliases, candidate) ? aliases[candidate] : candidate;
-  return Object.hasOwn(views, view) ? view : 'overview';
+  if (Object.hasOwn(views, view)) return view;
+  // On phones the dashboard opens straight on the leads list.
+  return typeof matchMedia !== 'undefined' && matchMedia('(max-width: 740px)').matches ? 'leads' : 'overview';
 }
 
 function go(view) {
@@ -400,7 +402,7 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
       const project = data.projects.find((item) => item.lead_reference === row.reference);
       return [
         <div key="c" className="cell-person"><span className="cell-avatar">{initials(row.name)}</span><span><strong>{row.name}</strong><small>{row.phone}</small></span></div>,
-        <Detail key="b" label={row.business || '—'} caption={[row.area, row.category].filter(Boolean).join(' · ')} />,
+        row.business || row.area || row.category ? <Detail key="b" label={row.business || '—'} caption={[row.area, row.category].filter(Boolean).join(' · ')} /> : '',
         access(view, true) ? <StageSelect key="s" view={view} row={row} onSaved={refresh} onError={setStatus} /> : <Badge key="s" view={view} status={row.status} />,
         dhakaTime.format(new Date(row.created)),
         project ? <span key="p" className="cell-link"><Icon name="folder" />{project.title}</span> : '',
@@ -488,7 +490,7 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
   }
 
   return (
-    <section className="workspace-records" aria-label="Records">
+    <section className="workspace-records" aria-label="Records" data-view={view}>
       {earnings && <div className="fund-costs-heading"><h2>Payment history</h2></div>}
       <div className="workspace-toolbar">
         <div className="workspace-tabs" role="group" aria-label="Filter by status">
@@ -1265,9 +1267,7 @@ export default function Dashboard() {
         </div>
 
         <nav className="workspace-app-nav" aria-label="Mobile dashboard">
-          {['overview', 'leads', 'bookings', 'projects'].map((section) => navButton(section, section === 'overview' ? 'Home' : views[section]))}
-          <button type="button" className={['offer', 'earnings', 'fund', 'costs'].includes(current) ? 'is-current' : undefined}
-            aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Icon name="more" />More</button>
+          {['leads', 'bookings'].map((section) => navButton(section))}
         </nav>
 
         <Modal open={menuOpen} onClose={() => setMenuOpen(false)} className="workspace-menu" labelledBy="workspace-menu-title">
@@ -1277,10 +1277,14 @@ export default function Dashboard() {
             <button type="button" className="btn ghost icon-only" aria-label="Close menu" onClick={() => setMenuOpen(false)}><Icon name="close" /></button>
           </div>
           <div className="workspace-menu-links">
-            {(access('offer') || access('earnings')) && <p className="workspace-menu-group">More pages</p>}
+            <p className="workspace-menu-group">Pages</p>
+            {navButton('overview', 'Home')}
+            {navButton('leads')}
+            {navButton('bookings')}
+            {navButton('projects')}
             {navButton('offer')}
+            {(access('earnings') || access('fund') || access('costs')) && <p className="workspace-menu-group">Finance</p>}
             {navButton('earnings')}
-            {(access('fund') || access('costs')) && <p className="workspace-menu-group">Finance</p>}
             {navButton('fund')}
             {navButton('costs')}
             <p className="workspace-menu-group">Account</p>
