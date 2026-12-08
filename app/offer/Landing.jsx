@@ -60,6 +60,12 @@ function highlight(headline) {
   return <>{first}<em>{accent}</em>{headline.slice(at + accent.length)}</>;
 }
 
+// Bold the three services in the hero description so the offer reads at a glance.
+function emphasize(text) {
+  const terms = ['ওয়েবসাইট', 'গুগল বিজনেস প্রোফাইল', 'লোকাল SEO'];
+  return text.split(new RegExp('(' + terms.join('|') + ')')).map((part, i) => terms.includes(part) ? <b key={i}>{part}</b> : part);
+}
+
 const toLatin = (value) => value.replace(/[০-৯]/g, (digit) => String(digit.charCodeAt(0) - 2534)).replace(/[\s()-]/g, '');
 const validPhone = (value) => /^(?:\+?880|0)1[3-9]\d{8}$/.test(toLatin(value));
 
@@ -264,7 +270,7 @@ export default function Landing({ offer }) {
             <div className="lp-hero-copy">
               <span className="lp-eyebrow">দোকান, ক্লিনিক ও লোকাল ব্যবসার জন্য</span>
               <h1 id="offer-headline">{offer ? highlight(offer.headline) : <>গ্রাহক গুগলে খুঁজলেই<br />সহজে পাবে <em>আপনার ব্যবসা</em></>}</h1>
-              <p id="offer-description">{offer ? offer.description : 'ওয়েবসাইট, গুগল ম্যাপে ব্যবসার প্রোফাইল আর লোকাল SEO — সব এক প্যাকেজে, এক টিমের হাতে। টেকনিক্যাল কাজ আমরা সামলাই, আপনি মন দিন ব্যবসায়।'}</p>
+              <p id="offer-description">{emphasize(offer ? offer.description : 'ওয়েবসাইট, গুগল বিজনেস প্রোফাইল আর লোকাল SEO — সব এক প্যাকেজে। পুরো কাজ আমাদের টিম করবে, আপনি শুধু নতুন গ্রাহক সামলাবেন।')}</p>
               <div className="lp-hero-actions" ref={heroActions}>
                 <a className="lp-btn lp-btn-primary lp-btn-lg" href="#order-form"><span id="offer-button">{offer ? offer.button : 'অর্ডার করুন'}</span> <i aria-hidden="true">→</i></a>
                 <a className="lp-btn lp-btn-green lp-btn-lg" href={whatsapp}><WaIcon />হোয়াটসঅ্যাপে কথা বলুন</a>
