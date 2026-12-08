@@ -119,3 +119,22 @@ export function rowsFor(data, view) {
 export function ledgerTotal(data, kind, include) {
   return rowsFor(data, kind).reduce((sum, row) => sum + (include(row.status, row) ? row.amount : 0), 0);
 }
+
+export const pageEmoji = {
+  overview: '🏠', leads: '📥', bookings: '📅', offer: '📄',
+  projects: '📁', earnings: '💰', fund: '🏦', costs: '🧾',
+};
+
+const statusColors = {
+  new: 'blue', contacted: 'purple', in_progress: 'yellow', completed: 'green', closed: 'gray',
+  scheduled: 'blue', done: 'green', cancelled: 'red',
+  active: 'green', planned: 'orange', paused: 'gray', review: 'purple', archived: 'brown',
+  pending: 'yellow', settled: 'green', void: 'red',
+};
+export const statusColor = (status) => statusColors[status] || 'gray';
+
+const headerKinds = {
+  Status: 'select', Type: 'select', Received: 'date', 'Date and time': 'date', 'Start date': 'date', 'End / due date': 'date', Date: 'date',
+  Amount: 'number', 'Monthly recurring': 'number', Client: 'person', Project: 'relation', 'Project / Payment': 'relation',
+};
+export const headerKind = (label, index) => index === 0 ? 'title' : headerKinds[label] || 'text';

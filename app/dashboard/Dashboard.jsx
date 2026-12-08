@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from './Icon';
 import {
   api, billingLabels, canAccess, cents, clockTime, datePart, dateLabel, dhakaNow, dhakaTime, digits, emptyCopy,
-  fieldsByView, formatMoney, headers, initials, ledgerFields, ledgerTotal, monthLabel, moneyHeaders, navGroups,
+  fieldsByView, formatMoney, headerKind, headers, initials, ledgerFields, pageEmoji, statusColor, ledgerTotal, monthLabel, moneyHeaders, navGroups,
   routes, rowsFor, stages, titles, tone, tones, userSections, viewCopy, viewIcons, views,
 } from './lib';
 
@@ -51,7 +51,7 @@ function ActionButton({ label, icon, onAction, onError, className = 'btn outline
 }
 
 function Badge({ view, status }) {
-  return <span className="workspace-chip" data-tone={tone(status)}>{stages[view][status] || status}</span>;
+  return <span className="workspace-chip" data-color={statusColor(status)}>{stages[view][status] || status}</span>;
 }
 
 function Detail({ label, caption }) {
@@ -63,7 +63,7 @@ function StageSelect({ view, row, onSaved, onError }) {
   const [busy, setBusy] = useState(false);
   useEffect(() => setValue(row.status), [row.status]);
   return (
-    <select className="workspace-stage" aria-label="Status" data-tone={tone(value)} value={value} disabled={busy}
+    <select className="workspace-stage" aria-label="Status" data-color={statusColor(value)} value={value} disabled={busy}
       onChange={async (event) => {
         const next = event.target.value;
         setValue(next);
@@ -127,79 +127,65 @@ function LoginView({ onSignedIn }) {
   );
 }
 
-/* ---------- Top bar search ---------- */
+/* ---------- Search palette (Ctrl+K) ---------- */
 
-function JumpSearch({ data, access, current, onSearch }) {
+function SearchPalette({ open, onClose, data, access, current, onSearch }) {
   const [query, setQuery] = useState('');
-  const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const input = useRef(null);
-
-  useEffect(() => {
-    const shortcut = (event) => {
-      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
-      if ((event.key === '/' && !typing) || (event.key === 'k' && (event.metaKey || event.ctrlKey))) {
-        event.preventDefault();
-        input.current?.focus();
-      }
-    };
-    window.addEventListener('keydown', shortcut);
-    return () => window.removeEventListener('keydown', shortcut);
-  }, []);
 
   const results = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const sections = Object.keys(views).filter((view) => access(view) && (!needle || views[view].toLowerCase().includes(needle)))
-      .map((view) => ({ key: 'view-' + view, icon: viewIcons[view], label: views[view], hint: 'Go to', view }));
+      .map((view) => ({ key: 'view-' + view, emoji: pageEmoji[view], label: views[view], hint: 'Page', view }));
     if (!needle) return sections;
     const records = [];
-    const add = (view, label, hint) => records.length < 6 && records.push({ key: view + records.length, icon: viewIcons[view], label, hint, view, search: label });
+    const add = (view, label, hint) => records.length < 8 && records.push({ key: view + records.length, emoji: pageEmoji[view], label, hint, view, search: label });
     if (access('leads')) for (const row of data.orders) if ([row.name, row.business, row.phone, row.reference].some((v) => String(v ?? '').toLowerCase().includes(needle))) add('leads', row.name, 'Lead');
     if (access('projects')) for (const row of data.projects) if ([row.title, row.client].some((v) => String(v ?? '').toLowerCase().includes(needle))) add('projects', row.title, 'Project');
     if (access('bookings')) for (const row of data.meetings) if (String(row.title).toLowerCase().includes(needle)) add('bookings', row.title, 'Booking');
     const inCurrent = ['leads', 'bookings', 'projects', 'earnings', 'costs'].includes(current)
-      ? [{ key: 'search-current', icon: 'search', label: '“' + query.trim() + '”', hint: 'Search in ' + views[current], view: current, search: query.trim() }] : [];
+      ? [{ key: 'search-current', emoji: '🔍', label: 'Search “' + query.trim() + '”', hint: 'in ' + views[current], view: current, search: query.trim() }] : [];
     return [...inCurrent, ...records, ...sections];
   }, [query, data, access, current]);
+
+  useEffect(() => { if (open) { setQuery(''); setActive(0); } }, [open]);
 
   const choose = (item) => {
     if (!item) return;
     onSearch(item.view, item.search || '');
-    setQuery('');
-    setOpen(false);
-    input.current?.blur();
+    onClose();
   };
 
   return (
-    <div className="topbar-search" role="search">
-      <div className="topbar-search-field">
+    <Modal open={open} onClose={onClose} className="search-dialog" labelledBy="search-title">
+      <h2 id="search-title" className="visually-hidden">Search</h2>
+      <div className="search-field">
         <Icon name="search" />
-        <input ref={input} type="search" autoComplete="off" placeholder="Search or jump to…" aria-label="Search or jump to a section"
-          role="combobox" aria-expanded={open} aria-controls="jump-results" aria-autocomplete="list" value={query}
-          aria-activedescendant={open && results[active] ? 'jump-' + results[active].key : undefined}
-          onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)}
-          onChange={(event) => { setQuery(event.target.value); setActive(0); setOpen(true); }}
+        <input autoFocus type="search" autoComplete="off" placeholder="Search leads, projects, bookings or pages…" aria-label="Search"
+          role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" value={query}
+          aria-activedescendant={results[active] ? 'search-' + results[active].key : undefined}
+          onChange={(event) => { setQuery(event.target.value); setActive(0); }}
           onKeyDown={(event) => {
             if (event.key === 'ArrowDown') { event.preventDefault(); setActive((i) => Math.min(i + 1, results.length - 1)); }
             else if (event.key === 'ArrowUp') { event.preventDefault(); setActive((i) => Math.max(i - 1, 0)); }
             else if (event.key === 'Enter') { event.preventDefault(); choose(results[active]); }
-            else if (event.key === 'Escape') { setOpen(false); event.currentTarget.blur(); }
           }} />
-        <kbd>/</kbd>
+        <kbd>esc</kbd>
       </div>
-      {open && results.length > 0 && (
-        <ul id="jump-results" className="jump-results" role="listbox" aria-label="Suggestions">
-          {results.map((item, index) => (
-            <li key={item.key} id={'jump-' + item.key} role="option" aria-selected={index === active}
-              onMouseDown={(event) => { event.preventDefault(); choose(item); }} onMouseEnter={() => setActive(index)}>
-              <span className="jump-icon" data-tone={tones[item.icon] || 'slate'}><Icon name={item.icon} /></span>
-              <span className="jump-label">{item.label}</span>
-              <small>{item.hint}</small>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+      <p className="search-section">{query.trim() ? 'Results' : 'Jump to'}</p>
+      <ul id="search-results" className="search-results" role="listbox" aria-label="Results">
+        {results.length ? results.map((item, index) => (
+          <li key={item.key} id={'search-' + item.key} role="option" aria-selected={index === active}
+            onClick={() => choose(item)} onMouseMove={() => setActive(index)}>
+            <span className="search-emoji" aria-hidden="true">{item.emoji}</span>
+            <span className="search-label">{item.label}</span>
+            <small>{item.hint}</small>
+            {index === active && <span className="search-enter" aria-hidden="true">↵</span>}
+          </li>
+        )) : <li className="search-empty">No results</li>}
+      </ul>
+      <div className="search-footer"><span><kbd>↑</kbd><kbd>↓</kbd> to navigate</span><span><kbd>↵</kbd> to open</span></div>
+    </Modal>
   );
 }
 
@@ -458,7 +444,7 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
     const [title, description] = hasFilters ? ['No matches', 'Try a different search or clear the filters.'] : emptyCopy[view];
     body = (
       <div className="workspace-empty">
-        <span className="empty-icon" data-tone={tones[viewIcons[view]]}><Icon name={hasFilters ? 'search' : viewIcons[view]} /></span>
+        <span className="empty-icon" aria-hidden="true">{hasFilters ? '🔍' : pageEmoji[view]}</span>
         <strong>{title}</strong>
         <p>{description}</p>
         {hasFilters
@@ -469,7 +455,11 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
   } else {
     body = (
       <table>
-        <thead><tr>{labels.map((label) => <th key={label} scope="col" className={isMoney(label) ? 'money-column' : undefined}>{label}</th>)}</tr></thead>
+        <thead><tr>{labels.map((label, index) => (
+          <th key={label} scope="col" className={isMoney(label) ? 'money-column' : undefined}>
+            {label !== 'Actions' && <span className="prop-icon" data-kind={headerKind(label, index)} aria-hidden="true" />}{label}
+          </th>
+        ))}</tr></thead>
         <tbody>
           {rows.map((row) => (
             <tr key={row.id ?? row.reference}>
@@ -809,6 +799,7 @@ export default function Dashboard() {
   const [editor, setEditor] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [clock, setClock] = useState('');
   const pendingSearch = useRef('');
   const titleRef = useRef(null);
@@ -863,6 +854,18 @@ export default function Dashboard() {
     return () => { window.removeEventListener('hashchange', onHash); clearInterval(timer); };
   }, [refresh]);
 
+  useEffect(() => {
+    const shortcut = (event) => {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+      if ((event.key === '/' && !typing) || (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey))) {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, []);
+
   const access = useCallback((section, edit = false) => canAccess(data, section, edit), [data]);
 
   if (phase === 'loading') return <div className="dashboard"><p className="boot-status">Loading dashboard…</p></div>;
@@ -913,7 +916,7 @@ export default function Dashboard() {
 
   const navButton = (section, label = views[section]) => access(section) && (
     <button key={section} type="button" aria-current={current === section ? 'page' : undefined} onClick={() => { setMenuOpen(false); go(section); }}>
-      <Icon name={viewIcons[section]} />{label}
+      <span className="nav-emoji" aria-hidden="true">{pageEmoji[section]}</span><span className="nav-label">{label}</span>
       {counts[section] ? <span className="nav-count">{digits.format(counts[section])}</span> : null}
     </button>
   );
@@ -929,43 +932,53 @@ export default function Dashboard() {
   return (
     <div className="dashboard">
       <div className="workspace-shell">
-        <header className="workspace-topbar">
-          <a className="workspace-brand is-light" href="/dashboard"><img src="/assets/growbard-mark.svg" width="30" height="30" alt="" /><strong>Growbard</strong></a>
-          <JumpSearch data={data} access={access} current={current} onSearch={jump} />
-          <div className="topbar-actions">
-            <span className="topbar-time"><Icon name="clock" />{clock} · Dhaka</span>
-            <button type="button" className="topbar-user" aria-label="Account settings" onClick={() => setSettingsOpen(true)}>
-              <span className="user-avatar" aria-hidden="true">{initials(name)}</span><span className="topbar-user-name">{name}</span>
-            </button>
-            <button type="button" className="topbar-menu" aria-label="Workspace menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Icon name="menu" /></button>
-          </div>
-        </header>
-
         <aside className="workspace-sidebar">
+          <button type="button" className="workspace-switcher" onClick={() => setSettingsOpen(true)} aria-label="Account settings">
+            <img src="/assets/growbard-mark.svg" width="22" height="22" alt="" />
+            <span><strong>Growbard</strong><small>{name} · {data.actor.owner ? 'Owner' : 'Member'}</small></span>
+            <Icon name="chevron" />
+          </button>
+          <div className="workspace-group workspace-quick">
+            <button type="button" onClick={() => setSearchOpen(true)}><Icon name="search" /><span className="nav-label">Search</span><kbd>Ctrl K</kbd></button>
+            <button type="button" onClick={() => setSettingsOpen(true)}><Icon name="settings" /><span className="nav-label">Settings</span></button>
+          </div>
           <nav aria-label="Dashboard">
             {navGroups.map((group) => {
               const items = group.items.map((section) => navButton(section)).filter(Boolean);
               if (!items.length) return null;
               return (
                 <div key={group.label || 'main'} className="workspace-group">
-                  {group.label && <p>{group.label}</p>}
+                  <p>{group.label || 'Workspace'}</p>
                   {items}
                 </div>
               );
             })}
           </nav>
           <div className="workspace-sidebar-footer">
-            <button type="button" onClick={() => setSettingsOpen(true)}><Icon name="settings" />Settings</button>
-            <a href="/offer"><Icon name="external" />View website</a>
-            <button type="button" onClick={logout}><Icon name="logout" />Sign out</button>
+            <a href="/offer"><Icon name="external" /><span className="nav-label">View website</span></a>
+            <button type="button" onClick={logout}><Icon name="logout" /><span className="nav-label">Sign out</span></button>
           </div>
         </aside>
 
         <main className={'workspace-main' + (overview ? ' overview-mode' : '')}>
-          {!overview && <div className="workspace-top"><span>Growbard</span><Icon name="chevron" /><span>{views[current]}</span></div>}
+          <header className="workspace-topbar">
+            <button type="button" className="topbar-icon topbar-menu" aria-label="Workspace menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Icon name="menu" /></button>
+            <nav className="workspace-crumbs" aria-label="Breadcrumb">
+              <a href="#overview">🏠 Growbard</a>
+              {!overview && <><span aria-hidden="true">/</span><span aria-current="page">{pageEmoji[current]} {views[current]}</span></>}
+            </nav>
+            <div className="topbar-actions">
+              <span className="topbar-time">{clock} · Dhaka</span>
+              <button type="button" className="topbar-icon" aria-label="Search" onClick={() => setSearchOpen(true)}><Icon name="search" /></button>
+              <button type="button" className="topbar-user" aria-label="Account settings" onClick={() => setSettingsOpen(true)}>
+                <span className="user-avatar" aria-hidden="true">{initials(name)}</span>
+              </button>
+            </div>
+          </header>
+          <div className="workspace-page">
           <div className="workspace-heading">
             <div className="workspace-title">
-              <span className="view-icon" data-tone={tones[viewIcons[current]] || 'green'} aria-hidden="true"><Icon name={viewIcons[current]} /></span>
+              <span className="page-emoji" aria-hidden="true">{pageEmoji[current]}</span>
               <div>
                 <h1 ref={titleRef} className="workspace-page-label" tabIndex={-1}>{overview ? greeting : views[current]}</h1>
                 <p>{viewCopy[current]}</p>
@@ -1005,7 +1018,10 @@ export default function Dashboard() {
           )}
           {fund && <FundHistory deposits={data.deposits} />}
           {offer && <OfferEditor data={data} canEdit={access('offer', true)} refresh={refresh} setStatus={setStatus} />}
+          </div>
         </main>
+
+        <SearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} data={data} access={access} current={current} onSearch={jump} />
 
         <nav className="workspace-app-nav" aria-label="Mobile dashboard">
           {['overview', 'leads', 'bookings', 'projects'].map((section) => navButton(section, section === 'overview' ? 'Home' : views[section]))}
