@@ -9,12 +9,27 @@ import LeadDialog from './LeadDialog';
 import {
   api, billingLabels, canAccess, categoryColor, costCategories, costCategoryGroups, marketingCategories, cents, clockTime, datePart, dateLabel, dhakaNow, dhakaTime, digits, emptyCopy,
   fieldsByView, formatMoney, headerKind, headers, initials, ledgerFields, pageEmoji, statusColor, ledgerTotal, monthLabel, moneyHeaders, navGroups,
-  routes, rowsFor, stages, titles, tone, tones, userSections, viewCopy, viewIcons, views,
+  routes, rowsFor, stages, titles, tone, tones, userSections, viewCopy, viewIcons, views, meetingMessage, whatsappLink,
 } from './lib';
 
 const aliases = { orders: 'leads', contacts: 'leads', meetings: 'bookings' };
 const badgeMonth = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'Asia/Dhaka' });
 const badgeDay = new Intl.DateTimeFormat('en-GB', { day: 'numeric', timeZone: 'Asia/Dhaka' });
+const shortDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Dhaka' });
+const shortDay = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Asia/Dhaka' });
+// +8801712345678 → 01712345678 so Bangladeshi numbers read the way people say them
+const localPhone = (phone) => String(phone || '').replace(/^\+?880(?=1\d{9}$)/, '0');
+// "Just now", "25m ago", "3h ago", "Yesterday", "Mon", "9 Dec": short enough for a phone card
+function timeAgo(value, now = Date.now()) {
+  const date = new Date(value);
+  const minutes = Math.floor((now - date) / 60000);
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return minutes + 'm ago';
+  if (minutes < 24 * 60) return Math.floor(minutes / 60) + 'h ago';
+  if (minutes < 48 * 60) return 'Yesterday';
+  if (minutes < 7 * 24 * 60) return shortDay.format(date);
+  return shortDate.format(date);
+}
 const shortWhen = new Intl.DateTimeFormat('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dhaka' });
 
 function hashView() {
@@ -421,17 +436,20 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
     if (view === 'leads') {
       const project = data.projects.find((item) => item.lead_reference === row.reference);
       return [
-        <div key="c" className="cell-person"><span className="cell-avatar">{initials(row.name)}</span><span><strong>{row.name}</strong><small>{row.phone}</small></span></div>,
+        <div key="c" className="cell-person"><span className="cell-avatar" data-color={statusColor(row.status)}>{initials(row.name)}</span><span><strong>{row.name}</strong><small>{localPhone(row.phone)}</small></span></div>,
         row.business || row.area || row.category ? <Detail key="b" label={row.business || '—'} caption={[row.area, row.category].filter(Boolean).join(' · ')} /> : '',
         access(view, true) ? <StageSelect key="s" view={view} row={row} onSaved={refresh} onError={setStatus} /> : <Badge key="s" view={view} status={row.status} />,
-        dhakaTime.format(new Date(row.created)),
+        <span key="w" className="lead-when"><span className="is-desk">{dhakaTime.format(new Date(row.created))}</span>
+          <span className="is-phone" title={dhakaTime.format(new Date(row.created))}><Icon name="clock" />{timeAgo(row.created)}</span></span>,
         project ? <span key="p" className="cell-link"><Icon name="folder" />{project.title}</span> : '',
         <ContactLinks key="k" phone={row.phone} name={row.name} />,
       ];
     }
     if (view === 'bookings') {
-      const caption = row.lead_reference && row.lead_name ? [row.lead_name, row.lead_phone].filter(Boolean).join(' · ') : '';
+      const caption = row.lead_reference && row.lead_name ? [row.lead_name, localPhone(row.lead_phone)].filter(Boolean).join(' · ') : '';
       const lead = caption && access('leads') && data.orders.find((item) => item.reference === row.lead_reference);
+      const upcoming = row.status === 'scheduled' && new Date(row.starts).valueOf() > Date.now();
+      const remind = upcoming && row.lead_phone ? whatsappLink(row.lead_phone, meetingMessage({ name: row.lead_name, starts: row.starts, duration: row.duration, url: row.meeting_url })) : '';
       return [
         <span key="t" className="booking-subject">
           <span className="booking-datebadge" data-status={row.status} aria-hidden="true"><small>{badgeMonth.format(new Date(row.starts))}</small><strong>{badgeDay.format(new Date(row.starts))}</strong></span>
@@ -439,24 +457,33 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
           {caption && (lead
             ? <button type="button" className="booking-lead" onClick={() => onOpen('leads', lead)}><Icon name="user" />{caption}</button>
             : <small className="booking-lead"><Icon name="user" />{caption}</small>)}
-          {row.meeting_url && row.status === 'scheduled' && <a className="booking-meta" href={row.meeting_url} target="_blank" rel="noreferrer"><Icon name="external" />Join meeting</a>}</span>,
+          {((row.status === 'scheduled' && row.meeting_url) || remind) && (
+            <span className="booking-links">
+              {row.status === 'scheduled' && row.meeting_url && <a className="booking-meta" href={row.meeting_url} target="_blank" rel="noreferrer"><Icon name="external" />Join meeting</a>}
+              {remind && <a className="booking-remind" href={remind} target="_blank" rel="noreferrer" aria-label={'Send WhatsApp reminder to ' + row.lead_name}><Icon name="chat" />Remind</a>}
+            </span>)}</span>,
         access(view, true) ? <StageSelect key="s" view={view} row={row} onSaved={refresh} onError={setStatus} /> : <Badge key="s" view={view} status={row.status} />,
         <span key="d" className="booking-when"><span className="is-desk">{dhakaTime.format(new Date(row.starts))}</span>
-          <span className="is-phone">{[shortWhen.format(new Date(row.starts)), row.duration ? row.duration + ' min' : ''].filter(Boolean).join(' · ')}</span></span>,
+          <span className="is-phone"><Icon name="clock" />{[shortWhen.format(new Date(row.starts)), row.duration ? row.duration + ' min' : ''].filter(Boolean).join(' · ')}</span></span>,
         editButton(row)];
     }
     if (view === 'projects') {
       const paid = ledgerTotal(data, 'earnings', (status, entry) => status === 'settled' && entry.project_id === row.id);
       const value = row.billing_type === 'monthly' && !row.estimated_value ? row.monthly_rate : row.estimated_value;
       const progress = value > 0 ? Math.min(100, Math.round(paid / value * 100)) : 0;
+      const overdue = row.due && !['completed', 'archived'].includes(row.status) && row.due < dhakaNow().toISOString().slice(0, 10);
       return [
-        <div key="t" className="cell-person"><span className="cell-avatar is-square"><Icon name="folder" /></span><span><strong>{row.title}</strong><small>{row.client || 'No client yet'}</small></span></div>,
+        <div key="t" className="cell-person"><span className="cell-avatar is-square" data-color={statusColor(row.status)}><Icon name="folder" /></span><span><strong>{row.title}</strong><small>{row.client || 'No client yet'}</small></span></div>,
         <Badge key="s" view={view} status={row.status} />,
-        billingLabels[row.billing_type] + (row.billing_type === 'monthly' && row.monthly_rate ? ' · ' + cents(row.monthly_rate) : ''),
-        dateLabel(row.due),
+        <span key="b" className="project-billing">{billingLabels[row.billing_type] + (row.billing_type === 'monthly' && row.monthly_rate ? ' · ' + cents(row.monthly_rate) : '')}</span>,
+        row.due ? <span key="d" className={'project-due' + (overdue ? ' is-overdue' : '')}><Icon name="calendar" />{dateLabel(row.due)}</span> : '',
         value ? cents(value) : '',
-        access('earnings') ? cents(paid) : '',
-        value && access('earnings') ? <span key="g" className="progress-cell"><span className="progress-bar"><span style={{ width: progress + '%' }} /></span>{progress}%</span> : '',
+        access('earnings') ? <span key="r" className="project-received">{cents(paid)}</span> : '',
+        value && access('earnings') ? (
+          <span key="g" className="progress-cell">
+            <span className="progress-caption"><strong>{cents(paid)}</strong> of {cents(value)}<span className="progress-word"> received</span></span>
+            <span className="progress-bar"><span style={{ width: progress + '%' }} /></span>{progress}%
+          </span>) : '',
       ];
     }
     if (view === 'earnings') {
