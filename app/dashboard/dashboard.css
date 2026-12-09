@@ -1732,11 +1732,8 @@ a.metric-card:hover, .dashboard a.metric-card:hover { transform: none; }
   .booking-stats-chart { grid-template-columns: repeat(6, 18px); gap: 6px; height: 104px; }
   .booking-stats-chart i { border-radius: 5px 5px 2px 2px; }
   .booking-stats-chart small { font-size: 10px; }
-  .booking-stats-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .booking-stats-tiles article { padding: 10px 12px; gap: 9px; }
-  .booking-stats-tiles article > .workspace-icon { width: 30px; height: 30px; padding: 7px; border-radius: 9px; }
-  .booking-stats-tiles strong { font-size: 18px; }
-  .booking-stats-tiles small { white-space: normal; }
+  /* phones keep just the month summary */
+  .booking-stats-tiles { display: none; }
   .booking-lengths { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .dashboard .booking-lengths button { padding: 0 4px; height: 38px; font-size: 13px; }
 }
