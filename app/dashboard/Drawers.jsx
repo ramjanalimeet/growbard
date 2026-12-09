@@ -3,13 +3,8 @@
 import { useState } from 'react';
 import Icon from './Icon';
 import { ActionButton, Badge, Modal, StageSelect } from './ui';
-import { api, billingLabels, cents, dateLabel, dhakaTime, initials, ledgerTotal, rowsFor, stages } from './lib';
+import { api, billingLabels, meetingMessage, whatsappLink, cents, dateLabel, dhakaTime, initials, ledgerTotal, rowsFor, stages } from './lib';
 
-function whatsappLink(phone) {
-  let digits = String(phone || '').replace(/\D/g, '');
-  if (digits.startsWith('0')) digits = '88' + digits;
-  return digits ? 'https://wa.me/' + digits : '';
-}
 
 function DrawerShell({ open, onClose, labelledBy, children }) {
   return (
@@ -121,6 +116,10 @@ export function LeadDrawer({ lead, data, access, onClose, refresh, setStatus, op
                         <span className="ledger-main"><strong>{meeting.title}</strong><small>{[dhakaTime.format(new Date(meeting.starts)), meeting.duration ? meeting.duration + ' min' : '', meeting.cal_uid ? 'Cal.com' : ''].filter(Boolean).join(' · ')}</small></span>
                         <Badge view="bookings" status={meeting.status} />
                       </button>
+                      {meeting.status === 'scheduled' && new Date(meeting.starts).valueOf() > Date.now() && whatsappLink(lead.phone) && (
+                        <a className="meeting-wa" target="_blank" rel="noreferrer" aria-label={'Send ' + meeting.title + ' details on WhatsApp'} title="Send details on WhatsApp"
+                          href={whatsappLink(lead.phone, meetingMessage({ name: lead.name, starts: meeting.starts, duration: meeting.duration, url: meeting.meeting_url }))}><Icon name="chat" /></a>
+                      )}
                       {meeting.meeting_url && meeting.status === 'scheduled' && (
                         <a className="meeting-join" href={meeting.meeting_url} target="_blank" rel="noreferrer" aria-label={'Join ' + meeting.title}><Icon name="external" />Join</a>
                       )}

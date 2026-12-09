@@ -147,3 +147,38 @@ const headerKinds = {
   Amount: 'number', 'Monthly recurring': 'number', Client: 'person', Project: 'relation', 'Project / Payment': 'relation',
 };
 export const headerKind = (label, index) => index === 0 ? 'title' : headerKinds[label] || 'text';
+
+// WhatsApp chat link for a Bangladeshi number (01…, 8801… or +8801…), optionally with a ready message.
+export function whatsappLink(phone, text) {
+  let number = String(phone || '').replace(/\D/g, '');
+  if (number.startsWith('0')) number = '88' + number;
+  if (!number) return '';
+  return 'https://wa.me/' + number + (text ? '?text=' + encodeURIComponent(text) : '');
+}
+
+const bnDay = new Intl.DateTimeFormat('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Dhaka' });
+const bnClock = new Intl.DateTimeFormat('bn-BD', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Dhaka' });
+const bnNumber = new Intl.NumberFormat('bn-BD');
+
+function bnTime(date) {
+  const hour = new Date(date.valueOf() + 21_600_000).getUTCHours();
+  const part = hour < 6 ? 'ভোর' : hour < 12 ? 'সকাল' : hour < 15 ? 'দুপুর' : hour < 18 ? 'বিকেল' : hour < 20 ? 'সন্ধ্যা' : 'রাত';
+  const time = bnClock.formatToParts(date).filter((item) => item.type !== 'dayPeriod').map((item) => item.value).join('').trim();
+  return part + ' ' + time;
+}
+
+// The confirmation a client gets on WhatsApp right after a meeting is booked or moved.
+export function meetingMessage({ name, starts, duration, url, rescheduled }) {
+  const date = new Date(starts);
+  const lines = [
+    'হ্যালো' + (name ? ' ' + name : '') + ',',
+    '',
+    rescheduled ? 'Growbard-এর সাথে আপনার মিটিংয়ের সময় পরিবর্তন হয়েছে। নতুন সময়:' : 'Growbard-এর সাথে আপনার মিটিং কনফার্ম হয়েছে ✅',
+    '',
+    '📅 তারিখ: ' + bnDay.format(date),
+    '⏰ সময়: ' + bnTime(date) + ' (বাংলাদেশ সময়)' + (duration ? ' · ' + bnNumber.format(duration) + ' মিনিট' : ''),
+  ];
+  if (url) lines.push('🔗 মিটিং লিংক: ' + url);
+  lines.push('', url ? 'সময়মতো লিংকে ক্লিক করে জয়েন করবেন।' : 'নির্ধারিত সময়ে আমরা আপনার সাথে যোগাযোগ করব।', 'কোনো প্রশ্ন থাকলে এখানেই মেসেজ দিন।', '', '— Growbard');
+  return lines.join('\n');
+}

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from './Icon';
-import { api, datePart, dhakaNow, initials, stages, statusColor } from './lib';
+import { api, datePart, dhakaNow, initials, meetingMessage, stages, statusColor, whatsappLink } from './lib';
 
 const dayName = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' });
 const dayNumber = new Intl.DateTimeFormat('en-GB', { day: 'numeric', timeZone: 'UTC' });
@@ -73,6 +73,7 @@ export default function BookingDialog({ editor, data, access, onClose, refresh, 
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmation, setConfirmation] = useState('');
+  const [done, setDone] = useState(null);
 
   const lead = leadRef ? data.orders.find((item) => item.reference === leadRef)
     || (row?.lead_reference === leadRef && row.lead_name ? { name: row.lead_name, business: row.lead_business, phone: row.lead_phone } : null) : null;
@@ -146,13 +147,48 @@ export default function BookingDialog({ editor, data, access, onClose, refresh, 
     setBusy(true);
     setError('');
     try {
-      await api('meetings' + (row ? '/' + row.id : ''), row ? 'PATCH' : 'POST', body);
-      onClose();
+      const saved = await api('meetings' + (row ? '/' + row.id : ''), row ? 'PATCH' : 'POST', body);
+      const starts = saved.starts || new Date(slot).toISOString();
+      const moved = Boolean(row) && new Date(row.starts).toISOString() !== starts;
       await refresh();
-      setStatus(row ? 'Changes saved.' : mode === 'cal' ? 'Meeting created on Cal.com. The invite is on its way.' : 'Meeting created.');
+      setStatus(row ? 'Changes saved.' : mode === 'cal' ? 'Meeting created on Cal.com.' : 'Meeting created.');
+      // Cal.com's own invite email can take a while: offer an instant WhatsApp confirmation instead.
+      if (lead?.phone && status === 'scheduled' && (!row || moved)) {
+        setDone({ starts, url: saved.meeting_url || '', duration: mode === 'cal' ? length : 0, rescheduled: moved });
+      } else onClose();
     } catch (failure) { setError(failure.message); }
     finally { setBusy(false); }
   };
+
+  if (done) {
+    const message = meetingMessage({ name: lead.name, ...done });
+    const link = whatsappLink(lead.phone, message);
+    return (
+      <div className="record-dialog booking-dialog booking-done">
+        <div className="record-head">
+          <span className="record-head-icon" data-tone="green"><Icon name="check" /></span>
+          <div className="record-head-text">
+            <h2 id="record-title">{done.rescheduled ? 'Meeting moved' : 'Meeting booked'}</h2>
+            <p>{longDay.format(asDate(datePart(done.starts).slice(0, 10))) + ' · ' + (done.duration ? range(done.starts, done.duration) : clock.format(new Date(done.starts)))}</p>
+          </div>
+          <button type="button" className="btn ghost icon-only" aria-label="Close dialog" onClick={onClose}><Icon name="close" /></button>
+        </div>
+        <div className="record-body booking-body">
+          <LeadCard lead={lead} />
+          <div className="booking-done-note">
+            <strong>Let {lead.name} know right away</strong>
+            <p>{done.url ? 'The Cal.com invite email can take a while to arrive. ' : ''}Send this confirmation on WhatsApp so the client has the time{done.url ? ' and meeting link' : ''} now.</p>
+          </div>
+          <pre className="booking-done-message">{message}</pre>
+        </div>
+        <div className="record-foot booking-foot">
+          <span className="record-foot-spacer" />
+          <button type="button" className="btn outline" onClick={onClose}>Done</button>
+          <a className="btn whatsapp" href={link} target="_blank" rel="noreferrer" onClick={() => setTimeout(onClose, 300)}><Icon name="chat" />Send on WhatsApp</a>
+        </div>
+      </div>
+    );
+  }
 
   if (deleting) {
     return (
