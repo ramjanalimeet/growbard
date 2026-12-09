@@ -65,8 +65,13 @@ function DeleteZone({ kind, name, onDelete }) {
 
 /* ---------- Lead drawer ---------- */
 
-export function LeadDrawer({ lead, data, access, onClose, refresh, setStatus, openProject }) {
+export function LeadDrawer({ lead, data, access, onClose, refresh, setStatus, openProject, openEditor }) {
   const project = lead && data.projects.find((item) => item.lead_reference === lead.reference);
+  const meetings = lead && access('bookings') ? data.meetings.filter((item) => item.lead_reference === lead.reference) : [];
+  const canBook = access('bookings', true);
+  const scheduleMeeting = () => openEditor('bookings', null, {
+    title: 'Meeting with ' + lead.name + (lead.business ? ' — ' + lead.business : ''), lead_reference: lead.reference,
+  });
   const canEdit = access('leads', true);
   const wa = lead && whatsappLink(lead.phone);
   return (
@@ -102,6 +107,31 @@ export function LeadDrawer({ lead, data, access, onClose, refresh, setStatus, op
           <Section title="Message">
             <p className="drawer-note">{lead.message || 'No message was left with this request.'}</p>
           </Section>
+
+          {access('bookings') && (
+            <Section title={'Meetings (' + meetings.length + ')'} action={canBook && meetings.length > 0 && (
+              <button type="button" className="btn outline small" onClick={scheduleMeeting}><Icon name="plus" />Add</button>
+            )}>
+              {meetings.length ? (
+                <ul className="ledger-list meeting-list">
+                  {meetings.map((meeting) => (
+                    <li key={meeting.id}>
+                      <button type="button" disabled={!canBook} onClick={() => openEditor('bookings', meeting)}>
+                        <span className="cell-avatar is-square"><Icon name="calendar" /></span>
+                        <span className="ledger-main"><strong>{meeting.title}</strong><small>{dhakaTime.format(new Date(meeting.starts))}</small></span>
+                        <Badge view="bookings" status={meeting.status} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : canBook ? (
+                <div className="drawer-empty">
+                  <p>Book a call or meeting with this lead. It shows up in Bookings.</p>
+                  <ActionButton label="Schedule meeting" icon="calendar" className="btn dark" onError={setStatus} onAction={scheduleMeeting} />
+                </div>
+              ) : <p className="drawer-note muted">No meetings yet.</p>}
+            </Section>
+          )}
 
           {access('projects') && (
             <Section title="Project">
