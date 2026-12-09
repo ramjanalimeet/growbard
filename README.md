@@ -42,13 +42,3 @@ In the Cloudflare Git build settings, use:
 `npm run build` runs `next build` and then bundles the Worker into `.open-next/`, which `wrangler deploy` uploads. When a change adds a new file under `migrations/`, apply it with `npx wrangler d1 migrations apply DB --remote`, or use `npm run deploy` from an authenticated terminal, which builds, migrates and deploys.
 
 Add a Worker secret named `DASHBOARD_PASSWORD` under **Settings → Variables and Secrets** (or `npx wrangler secret put DASHBOARD_PASSWORD`). The dashboard requires it; the landing page and order form work without it. Dashboard sessions expire after eight hours, and meeting times use Asia/Dhaka.
-
-### Cal.com bookings (optional)
-
-To book meetings from live Cal.com availability, add a Worker secret named `CAL_API_KEY` with a Cal.com API key (Cal.com → **Settings → Developer → API keys**):
-
-```sh
-npx wrangler secret put CAL_API_KEY
-```
-
-With it, the booking dialog lists your Cal.com event types and free slots (Dhaka time), books the meeting on Cal.com (Cal.com emails the invite), and cancels or reschedules it there when you do so in the dashboard. Without it, bookings are kept in the dashboard only. For local development, put `CAL_API_KEY=…` in `.dev.vars`.
