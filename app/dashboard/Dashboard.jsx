@@ -9,7 +9,7 @@ import LeadDialog from './LeadDialog';
 import {
   api, billingLabels, canAccess, categoryColor, costCategories, costCategoryGroups, marketingCategories, cents, clockTime, datePart, dateLabel, dhakaNow, dhakaTime, digits, emptyCopy,
   fieldsByView, formatMoney, headerKind, headers, initials, ledgerFields, pageEmoji, statusColor, ledgerTotal, monthLabel, moneyHeaders, navGroups,
-  routes, rowsFor, stages, titles, tone, tones, userSections, viewCopy, viewIcons, views,
+  routes, rowsFor, stages, titles, tone, tones, userSections, viewCopy, viewIcons, views, meetingMessage, whatsappLink,
 } from './lib';
 
 const aliases = { orders: 'leads', contacts: 'leads', meetings: 'bookings' };
@@ -446,8 +446,10 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
       ];
     }
     if (view === 'bookings') {
-      const caption = row.lead_reference && row.lead_name ? [row.lead_name, row.lead_phone].filter(Boolean).join(' · ') : '';
+      const caption = row.lead_reference && row.lead_name ? [row.lead_name, localPhone(row.lead_phone)].filter(Boolean).join(' · ') : '';
       const lead = caption && access('leads') && data.orders.find((item) => item.reference === row.lead_reference);
+      const upcoming = row.status === 'scheduled' && new Date(row.starts).valueOf() > Date.now();
+      const remind = upcoming && row.lead_phone ? whatsappLink(row.lead_phone, meetingMessage({ name: row.lead_name, starts: row.starts, duration: row.duration, url: row.meeting_url })) : '';
       return [
         <span key="t" className="booking-subject">
           <span className="booking-datebadge" data-status={row.status} aria-hidden="true"><small>{badgeMonth.format(new Date(row.starts))}</small><strong>{badgeDay.format(new Date(row.starts))}</strong></span>
@@ -455,10 +457,14 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
           {caption && (lead
             ? <button type="button" className="booking-lead" onClick={() => onOpen('leads', lead)}><Icon name="user" />{caption}</button>
             : <small className="booking-lead"><Icon name="user" />{caption}</small>)}
-          {row.meeting_url && row.status === 'scheduled' && <a className="booking-meta" href={row.meeting_url} target="_blank" rel="noreferrer"><Icon name="external" />Join meeting</a>}</span>,
+          {((row.status === 'scheduled' && row.meeting_url) || remind) && (
+            <span className="booking-links">
+              {row.status === 'scheduled' && row.meeting_url && <a className="booking-meta" href={row.meeting_url} target="_blank" rel="noreferrer"><Icon name="external" />Join meeting</a>}
+              {remind && <a className="booking-remind" href={remind} target="_blank" rel="noreferrer" aria-label={'Send WhatsApp reminder to ' + row.lead_name}><Icon name="chat" />Remind</a>}
+            </span>)}</span>,
         access(view, true) ? <StageSelect key="s" view={view} row={row} onSaved={refresh} onError={setStatus} /> : <Badge key="s" view={view} status={row.status} />,
         <span key="d" className="booking-when"><span className="is-desk">{dhakaTime.format(new Date(row.starts))}</span>
-          <span className="is-phone">{[shortWhen.format(new Date(row.starts)), row.duration ? row.duration + ' min' : ''].filter(Boolean).join(' · ')}</span></span>,
+          <span className="is-phone"><Icon name="clock" />{[shortWhen.format(new Date(row.starts)), row.duration ? row.duration + ' min' : ''].filter(Boolean).join(' · ')}</span></span>,
         editButton(row)];
     }
     if (view === 'projects') {
