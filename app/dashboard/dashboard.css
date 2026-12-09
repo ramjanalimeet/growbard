@@ -1732,8 +1732,8 @@ a.metric-card:hover, .dashboard a.metric-card:hover { transform: none; }
   .booking-stats-chart { grid-template-columns: repeat(6, 18px); gap: 6px; height: 104px; }
   .booking-stats-chart i { border-radius: 5px 5px 2px 2px; }
   .booking-stats-chart small { font-size: 10px; }
-  /* phones keep just the month summary */
-  .booking-stats-tiles { display: none; }
+  /* phones go straight to the list */
+  .booking-stats { display: none; }
   .booking-lengths { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .dashboard .booking-lengths button { padding: 0 4px; height: 38px; font-size: 13px; }
 }
