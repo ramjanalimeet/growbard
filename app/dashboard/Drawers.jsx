@@ -118,9 +118,12 @@ export function LeadDrawer({ lead, data, access, onClose, refresh, setStatus, op
                     <li key={meeting.id}>
                       <button type="button" disabled={!canBook} onClick={() => openEditor('bookings', meeting)}>
                         <span className="cell-avatar is-square"><Icon name="calendar" /></span>
-                        <span className="ledger-main"><strong>{meeting.title}</strong><small>{dhakaTime.format(new Date(meeting.starts))}</small></span>
+                        <span className="ledger-main"><strong>{meeting.title}</strong><small>{[dhakaTime.format(new Date(meeting.starts)), meeting.duration ? meeting.duration + ' min' : '', meeting.cal_uid ? 'Cal.com' : ''].filter(Boolean).join(' · ')}</small></span>
                         <Badge view="bookings" status={meeting.status} />
                       </button>
+                      {meeting.meeting_url && meeting.status === 'scheduled' && (
+                        <a className="meeting-join" href={meeting.meeting_url} target="_blank" rel="noreferrer" aria-label={'Join ' + meeting.title}><Icon name="external" />Join</a>
+                      )}
                     </li>
                   ))}
                 </ul>
