@@ -36,17 +36,17 @@ const previews = [
 ];
 
 const memo = [
-  { icon: 'web', label: 'কাস্টম ওয়েবসাইট', price: '৳২০,০০০', points: ['আনলিমিটেড পেজ', 'মোবাইলে ঝটপট লোড', 'কল, হোয়াটসঅ্যাপ ও ম্যাপ বাটন'] },
-  { image: '/assets/google-business-profile.svg', label: 'গুগল বিজনেস প্রোফাইল', price: '৳৮,০০০', points: ['সম্পূর্ণ প্রোফাইল সেটআপ', 'ভেরিফিকেশনে সহায়তা', 'ছবি, সেবা ও রিভিউ লিংক'] },
-  { image: '/assets/google-search-console.svg', label: 'লোকাল SEO', note: '৳৮,০০০ × ৩ মাস', price: '৳২৪,০০০', points: ['এলাকাভিত্তিক কিওয়ার্ড', 'অন-পেজ SEO ও সার্চ কনসোল', 'লোকাল ডিরেক্টরি লিস্টিং'] },
+  { icon: 'web', label: 'কাস্টম ওয়েবসাইট', price: '৳২০,০০০', points: ['আনলিমিটেড পেজ', 'Fast loading ও মোবাইল-ফ্রেন্ডলি', 'কল, হোয়াটসঅ্যাপ ও ম্যাপ বাটন'] },
+  { image: '/assets/google-business-profile.svg', label: 'গুগল বিজনেস প্রোফাইল', price: '৳৮,০০০', points: ['পুরো প্রোফাইল সেটআপ', 'ভেরিফিকেশন সাপোর্ট', 'ছবি, সার্ভিস ও রিভিউ লিংক'] },
+  { image: '/assets/google-search-console.svg', label: 'লোকাল SEO', note: '৳৮,০০০ × ৩ মাস', price: '৳২৪,০০০', points: ['Local keyword রিসার্চ', 'On-page SEO ও Search Console', 'Local directory listing'] },
 ];
 
 const faqs = [
-  ['ওয়েবসাইট তৈরি হতে কত দিন লাগে?', 'ব্যবসার তথ্য, ছবি আর কোন কোন পেজ চান — এগুলো হাতে পেলে ৩–১০ দিনের মধ্যে ওয়েবসাইট লাইভ হয়ে যায়। গুগল প্রোফাইলের ভেরিফিকেশন অবশ্য গুগলের নিজস্ব সময়ের ওপর নির্ভর করে।'],
+  ['ওয়েবসাইট তৈরি হতে কত দিন লাগে?', 'ব্যবসার তথ্য, ছবি আর কোন কোন পেজ চান — এগুলো পেলে ৩–১০ দিনের মধ্যে ওয়েবসাইট লাইভ হয়ে যায়। গুগল প্রোফাইলের ভেরিফিকেশন অবশ্য গুগলের নিজস্ব সময়ের ওপর নির্ভর করে।'],
   ['টাকা কখন ও কীভাবে দেব?', 'অর্ডার করতে এখন কোনো টাকা লাগে না। আগে আমরা কল করে আপনার প্রয়োজন বুঝব, তারপর আলোচনা করে পেমেন্টের সময় ও মাধ্যম ঠিক করব।'],
-  ['ডোমেইন, হোস্টিং আর সাপোর্ট কত দিন ফ্রি?', 'প্রথম পুরো এক বছর ফ্রি। পরের বছর থেকে নবায়নে কত খরচ হবে, তা কাজ শুরুর আগেই জানিয়ে দেব — পরে কোনো চমক থাকবে না।'],
-  ['আগে থেকেই গুগল প্রোফাইল থাকলে কী হবে?', 'নতুন করে খোলার দরকার নেই। আপনার পুরোনো প্রোফাইলটিই ঠিকঠাক করে দেব — ঠিকানা, খোলার সময়, সেবা, ছবি আর যোগাযোগের তথ্য হালনাগাদ করে।'],
-  ['গুগলে ১ নম্বরে আসার গ্যারান্টি দেন?', 'সততার সাথে বলি — কেউই এই গ্যারান্টি দিতে পারে না। র‍্যাংকিং নির্ভর করে গ্রাহক কী লিখে খুঁজছেন, কোথা থেকে খুঁজছেন আর আশপাশের প্রতিযোগিতার ওপর। আমরা আপনার ওয়েবসাইট ও প্রোফাইল এমনভাবে সাজাই, যাতে গুগল সহজে বোঝে আপনি কী সেবা দেন এবং কোথায়।'],
+  ['ডোমেইন, হোস্টিং আর সাপোর্ট কত দিন ফ্রি?', 'প্রথম পুরো এক বছর ফ্রি। পরের বছর থেকে রিনিউ করতে কত খরচ হবে, তা কাজ শুরুর আগেই জানিয়ে দেব — পরে কোনো লুকানো খরচ থাকবে না।'],
+  ['আগে থেকেই গুগল প্রোফাইল থাকলে কী হবে?', 'নতুন করে খোলার দরকার নেই। আপনার আগের প্রোফাইলটিই অপটিমাইজ করে দেব — ঠিকানা, খোলার সময়, সার্ভিস, ছবি আর যোগাযোগের তথ্য আপডেট করে।'],
+  ['গুগলে ১ নম্বরে আসার গ্যারান্টি দেন?', 'সততার সাথে বলি — কেউই এই গ্যারান্টি দিতে পারে না। র‍্যাংকিং নির্ভর করে গ্রাহক কী লিখে খুঁজছেন, কোথা থেকে খুঁজছেন আর আশপাশের প্রতিযোগিতার ওপর। আমরা আপনার ওয়েবসাইট ও প্রোফাইল এমনভাবে সাজাই, যাতে গুগল সহজে বোঝে আপনি কী সার্ভিস দেন এবং কোথায়।'],
 ];
 
 // Keep the green accent on "আপনার ব্যবসা" when the headline comes from the dashboard editor.
@@ -137,7 +137,7 @@ function Memo() {
           <span><small>পুরো প্যাকেজ মাত্র</small><strong>৳২৪,৮০০</strong></span>
           <span className="lp-memo-badge">{icons.check}বিশেষ অফার</span>
         </div>
-        <p className="lp-memo-note">{icons.shield}সব সেবাসহ একবারই পেমেন্ট, কোনো লুকানো খরচ নেই</p>
+        <p className="lp-memo-note">{icons.shield}সব সার্ভিসসহ একবারই পেমেন্ট, কোনো hidden charge নেই</p>
     </aside>
   );
 }
@@ -178,7 +178,7 @@ function OrderForm({ formRef }) {
         <div className="lp-success" id="order-result" role="status">
           <span className="lp-success-icon">{icons.check}</span>
           <h3>ধন্যবাদ! অর্ডারটি আমরা পেয়েছি।</h3>
-          <p>শিগগিরই আমাদের টিম আপনাকে কল করবে। আপনার রেফারেন্স নম্বর:</p>
+          <p>খুব শিগগিরই আমাদের টিম আপনাকে কল করবে। আপনার রেফারেন্স নম্বর:</p>
           <strong className="lp-ref">{done}</strong>
           <div className="lp-success-actions">
             <a className="lp-btn lp-btn-green" href={whatsapp + '?text=' + encodeURIComponent('আমার অর্ডার রেফারেন্স: ' + done)}><WaIcon />হোয়াটসঅ্যাপে জানান</a>
@@ -206,11 +206,11 @@ function OrderForm({ formRef }) {
               </span>
             </label>
             <label className="lp-field is-wide">
-              <span className="lp-label">ব্যবসার নাম <small>ঐচ্ছিক</small></span>
+              <span className="lp-label">ব্যবসার নাম <small>অপশনাল</small></span>
               <span className="lp-input">{icons.store}<input name="business" maxLength={120} placeholder="যেমন, প্রগতি ডেন্টাল কেয়ার" /></span>
             </label>
             <label className="lp-field is-wide">
-              <span className="lp-label">আর কিছু জানাতে চান? <small>ঐচ্ছিক</small></span>
+              <span className="lp-label">আর কিছু জানাতে চান? <small>অপশনাল</small></span>
               <textarea name="message" rows={2} maxLength={1000} placeholder="যেমন: কোন এলাকায় ব্যবসা, কেমন ওয়েবসাইট চান" />
             </label>
           </div>
@@ -275,10 +275,10 @@ export default function Landing({ offer }) {
                 <a className="lp-btn lp-btn-primary lp-btn-lg" href="#order-form"><span id="offer-button">{offer ? offer.button : 'অর্ডার করুন'}</span> <i aria-hidden="true">→</i></a>
                 <a className="lp-btn lp-btn-green lp-btn-lg" href={whatsapp}><WaIcon />হোয়াটসঅ্যাপে কথা বলুন</a>
               </div>
-              <ul className="lp-checks lp-hero-checks"><li>আনলিমিটেড পেজ</li><li>ডোমেইন ও হোস্টিং ১ বছর ফ্রি</li><li>১ বছরের সাপোর্ট ফ্রি</li><li>গুগল প্রোফাইল ও লোকাল SEO</li></ul>
+              <ul className="lp-checks lp-hero-checks"><li>আনলিমিটেড পেজ</li><li>ডোমেইন ও হোস্টিং ১ বছর ফ্রি</li><li>১ বছর সাপোর্ট ফ্রি</li><li>গুগল প্রোফাইল ও লোকাল SEO</li></ul>
               <div className="lp-proof">
                 <div><span className="lp-proof-icon is-brand"><img className="offer-icon" src="/assets/google-maps.svg" width="24" height="24" alt="" /></span><span><b>গুগল সার্চ ও ম্যাপে</b><small>ঠিকানা, খোলার সময় ও ছবিসহ</small></span></div>
-                <div><span className="lp-proof-icon">{icons.clock}</span><span><b>৩–১০ দিনে লাইভ</b><small>সব তথ্য পাওয়ার পর</small></span></div>
+                <div><span className="lp-proof-icon">{icons.clock}</span><span><b>৩–১০ দিনে লাইভ</b><small>সব তথ্য পাওয়ার পর থেকে</small></span></div>
               </div>
             </div>
             <Showcase />
@@ -290,7 +290,7 @@ export default function Landing({ offer }) {
             <div className="lp-head">
               <span className="lp-kicker">প্যাকেজ ও দাম</span>
               <h2>অনলাইনে যা দরকার,<br /><em>সব এক প্যাকেজে</em></h2>
-              <p>মেমোতে মিলিয়ে নিন কী কী পাচ্ছেন। পছন্দ হলে শুধু নাম আর নম্বর দিন — এক মিনিটেই অর্ডার হয়ে যাবে।</p>
+              <p>মেমোতে মিলিয়ে নিন কী কী পাচ্ছেন। পছন্দ হলে শুধু নাম আর নম্বর দিন — এক মিনিটেই অর্ডার কনফার্ম।</p>
             </div>
             <div className="lp-checkout">
               <Memo />
