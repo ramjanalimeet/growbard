@@ -39,6 +39,8 @@
 .dashboard .btn:disabled, .dashboard button:disabled { opacity: .5; cursor: default; }
 .dashboard .btn.dark, .dashboard #new-record { color: #fff; background: var(--blue); box-shadow: inset 0 0 0 1px rgba(15,15,15,.1), 0 1px 2px rgba(15,15,15,.1); }
 .dashboard .btn.dark:hover:not(:disabled), .dashboard #new-record:hover { background: var(--blue-hover); filter: none; }
+.dashboard #new-record { min-height: 38px; padding: 0 16px 0 13px; gap: 6px; border-radius: 999px; font-weight: 600; white-space: nowrap; box-shadow: 0 1px 2px rgba(15,15,15,.12), 0 4px 12px rgba(35,131,226,.28); transition: transform .12s ease, background .15s ease; }
+.dashboard #new-record:active { transform: scale(.97); }
 .dashboard .btn.outline { color: var(--text); background: #fff; box-shadow: inset 0 0 0 1px var(--border); }
 .dashboard .btn.outline:hover:not(:disabled) { background: var(--hover); filter: none; }
 .dashboard .btn.danger { color: #eb5757; background: #fff; box-shadow: inset 0 0 0 1px rgba(235,87,87,.5); }
@@ -1170,7 +1172,13 @@ a.metric-card:hover, .dashboard a.metric-card:hover { transform: none; }
   .page-icon { width: 30px; height: 30px; border-radius: 8px; }
   .page-icon .workspace-icon { width: 16px; height: 16px; }
   .workspace-page-label, .overview-mode .workspace-page-label { font-size: 21px; }
-  #new-record { min-height: 40px; border-radius: 10px; }
+  /* add button sits on the right of the page title */
+  .workspace-heading { flex-wrap: nowrap; align-items: center; }
+  .overview-mode .workspace-heading { flex-wrap: wrap; }
+  .workspace-title { flex: 1; min-width: 0; }
+  .workspace-page-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dashboard #new-record { width: auto; flex: none; min-height: 38px; padding: 0 15px 0 12px; font-size: 14px; }
+  #new-record .workspace-icon { width: 15px; height: 15px; }
 
   /* bottom bar with two tabs */
   .workspace-app-nav { grid-auto-columns: 1fr; gap: 6px; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); }
@@ -1473,4 +1481,37 @@ a.metric-card:hover, .dashboard a.metric-card:hover { transform: none; }
 @media (max-width: 740px) {
   .booking-done .booking-foot { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
   .booking-done .record-foot-spacer { display: none; }
+}
+
+/* ===================== Add lead dialog ===================== */
+.dashboard dialog.record-modal.is-lead { width: min(620px, calc(100% - 32px)); }
+.lead-dialog-body { display: grid; gap: 16px; align-content: start; }
+.lead-dialog .field { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.lead-dialog .field > legend { margin-bottom: 6px; padding: 0; }
+.lead-dialog-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.lead-dialog-initials { font-size: 14px; font-weight: 700; letter-spacing: .02em; }
+.lead-input { position: relative; display: block; }
+.lead-input > .workspace-icon { position: absolute; left: 12px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
+.record-dialog .lead-input input { padding-left: 36px; }
+.lead-input[data-valid=true] input { padding-right: 38px; box-shadow: inset 0 0 0 1.5px #2f9e5b; }
+.lead-input-ok { position: absolute; right: 10px; top: 50%; display: grid; place-items: center; width: 20px; height: 20px; transform: translateY(-50%); border-radius: 50%; background: #2f9e5b; color: #fff; }
+.lead-input-ok .workspace-icon { width: 13px; height: 13px; stroke-width: 2.4; }
+.lead-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dashboard .lead-chips button {
+  min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--text-2); font-size: 13.5px; font-weight: 500; cursor: pointer; transition: background .12s, box-shadow .12s, color .12s;
+}
+.lead-chips button:hover { background: #f7f7f5; color: var(--text); }
+.dashboard .lead-chips button.is-on { background: #e7f0fb; box-shadow: inset 0 0 0 1.5px var(--blue); color: #1f5f9e; }
+.record-dialog .lead-chips .lead-chip-input { width: 130px; min-height: 32px; padding: 0 12px; border-radius: 999px; font-size: 13.5px; }
+.lead-dialog textarea { min-height: 64px; }
+@media (max-width: 740px) {
+  .dashboard dialog.record-modal.is-lead { width: 100%; max-width: none; max-height: 94dvh; margin: auto 0 0; border-radius: 18px 18px 0 0; }
+  .lead-dialog .record-head { position: relative; padding-top: 22px; }
+  .lead-dialog .record-head::before { content: ''; position: absolute; top: 8px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 2px; background: rgba(55,53,47,.18); }
+  .lead-dialog-grid { grid-template-columns: minmax(0, 1fr); }
+  .lead-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 2px 16px; scrollbar-width: none; }
+  .lead-chips::-webkit-scrollbar { display: none; }
+  .lead-chips > * { flex: none; }
+  .dashboard .lead-chips button { min-height: 36px; }
 }
