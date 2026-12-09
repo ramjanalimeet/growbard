@@ -5,6 +5,7 @@ import Icon from './Icon';
 import { ActionButton, Badge, Detail, Modal, StageSelect } from './ui';
 import { LeadDrawer, ProjectDrawer } from './Drawers';
 import BookingDialog from './BookingDialog';
+import LeadDialog from './LeadDialog';
 import {
   api, billingLabels, canAccess, categoryColor, costCategories, costCategoryGroups, marketingCategories, cents, clockTime, datePart, dateLabel, dhakaNow, dhakaTime, digits, emptyCopy,
   fieldsByView, formatMoney, headerKind, headers, initials, ledgerFields, pageEmoji, statusColor, ledgerTotal, monthLabel, moneyHeaders, navGroups,
@@ -487,7 +488,7 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
         <p>{description}</p>
         {hasFilters || onlyNew
           ? <ActionButton label={onlyNew ? 'Show all leads' : 'Clear filters'} onAction={() => { setSearch(''); setFilter('all'); setPeriod(''); }} />
-          : canCreate && <ActionButton label={'New ' + titles[view]} icon="plus" onAction={() => openEditor(view)} />}
+          : canCreate && <ActionButton label={view === 'leads' ? 'Add lead' : 'New ' + titles[view]} icon="plus" onAction={() => openEditor(view)} />}
       </div>
     );
   } else {
@@ -1264,7 +1265,7 @@ export default function Dashboard() {
             )}
             {showAdd && (
               <button type="button" id="new-record" className="btn dark" onClick={() => openEditor(current)}>
-                <Icon name="plus" />{fund ? 'Add fund' : 'New ' + titles[current]}
+                <Icon name="plus" />{fund ? 'Add fund' : current === 'leads' ? 'Add lead' : 'New ' + titles[current]}
               </button>
             )}
           </div>
@@ -1329,9 +1330,11 @@ export default function Dashboard() {
           <SettingsDialog data={data} onClose={() => setSettingsOpen(false)} onLogout={logout} />
         </Modal>
 
-        <Modal open={Boolean(editor)} onClose={() => setEditor(null)} className={'record-modal' + (editor?.view === 'bookings' ? ' is-booking' : '')} labelledBy="record-title">
+        <Modal open={Boolean(editor)} onClose={() => setEditor(null)} className={'record-modal' + (editor?.view === 'bookings' ? ' is-booking' : editor?.view === 'leads' ? ' is-lead' : '')} labelledBy="record-title">
           {editor?.view === 'bookings' && <BookingDialog key={editor.key} editor={editor} data={data} access={access} onClose={() => setEditor(null)} refresh={refresh} setStatus={setStatus} />}
-          {editor && editor.view !== 'bookings' && <RecordDialog key={editor.key} editor={editor} data={data} access={access} onClose={() => setEditor(null)} refresh={refresh} setStatus={setStatus} />}
+          {editor?.view === 'leads' && <LeadDialog key={editor.key} onClose={() => setEditor(null)} refresh={refresh} setStatus={setStatus}
+            openLead={(reference) => { go('leads'); setDrawer({ type: 'leads', id: reference }); }} />}
+          {editor && !['bookings', 'leads'].includes(editor.view) && <RecordDialog key={editor.key} editor={editor} data={data} access={access} onClose={() => setEditor(null)} refresh={refresh} setStatus={setStatus} />}
         </Modal>
       </div>
     </div>

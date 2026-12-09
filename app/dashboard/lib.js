@@ -43,7 +43,7 @@ export const stages = {
   costs: { pending: 'Pending', settled: 'Paid', void: 'Cancelled' },
 };
 
-export const titles = { fund: 'fund deposit', bookings: 'booking', projects: 'project', earnings: 'payment', costs: 'cost entry' };
+export const titles = { leads: 'lead', fund: 'fund deposit', bookings: 'booking', projects: 'project', earnings: 'payment', costs: 'cost entry' };
 export const lists = { leads: 'orders', bookings: 'meetings', projects: 'projects', earnings: 'ledger', costs: 'ledger' };
 export const routes = { fund: 'fund-deposits', bookings: 'meetings', projects: 'projects', earnings: 'ledger', costs: 'ledger' };
 export const billingLabels = { one_time: 'One-time', monthly: 'Monthly' };

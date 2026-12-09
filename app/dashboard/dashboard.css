@@ -1474,3 +1474,36 @@ a.metric-card:hover, .dashboard a.metric-card:hover { transform: none; }
   .booking-done .booking-foot { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
   .booking-done .record-foot-spacer { display: none; }
 }
+
+/* ===================== Add lead dialog ===================== */
+.dashboard dialog.record-modal.is-lead { width: min(620px, calc(100% - 32px)); }
+.lead-dialog-body { display: grid; gap: 16px; align-content: start; }
+.lead-dialog .field { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.lead-dialog .field > legend { margin-bottom: 6px; padding: 0; }
+.lead-dialog-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.lead-dialog-initials { font-size: 14px; font-weight: 700; letter-spacing: .02em; }
+.lead-input { position: relative; display: block; }
+.lead-input > .workspace-icon { position: absolute; left: 12px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
+.record-dialog .lead-input input { padding-left: 36px; }
+.lead-input[data-valid=true] input { padding-right: 38px; box-shadow: inset 0 0 0 1.5px #2f9e5b; }
+.lead-input-ok { position: absolute; right: 10px; top: 50%; display: grid; place-items: center; width: 20px; height: 20px; transform: translateY(-50%); border-radius: 50%; background: #2f9e5b; color: #fff; }
+.lead-input-ok .workspace-icon { width: 13px; height: 13px; stroke-width: 2.4; }
+.lead-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dashboard .lead-chips button {
+  min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--text-2); font-size: 13.5px; font-weight: 500; cursor: pointer; transition: background .12s, box-shadow .12s, color .12s;
+}
+.lead-chips button:hover { background: #f7f7f5; color: var(--text); }
+.dashboard .lead-chips button.is-on { background: #e7f0fb; box-shadow: inset 0 0 0 1.5px var(--blue); color: #1f5f9e; }
+.record-dialog .lead-chips .lead-chip-input { width: 130px; min-height: 32px; padding: 0 12px; border-radius: 999px; font-size: 13.5px; }
+.lead-dialog textarea { min-height: 64px; }
+@media (max-width: 740px) {
+  .dashboard dialog.record-modal.is-lead { width: 100%; max-width: none; max-height: 94dvh; margin: auto 0 0; border-radius: 18px 18px 0 0; }
+  .lead-dialog .record-head { position: relative; padding-top: 22px; }
+  .lead-dialog .record-head::before { content: ''; position: absolute; top: 8px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 2px; background: rgba(55,53,47,.18); }
+  .lead-dialog-grid { grid-template-columns: minmax(0, 1fr); }
+  .lead-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 2px 16px; scrollbar-width: none; }
+  .lead-chips::-webkit-scrollbar { display: none; }
+  .lead-chips > * { flex: none; }
+  .dashboard .lead-chips button { min-height: 36px; }
+}
