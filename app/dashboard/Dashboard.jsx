@@ -12,6 +12,9 @@ import {
 } from './lib';
 
 const aliases = { orders: 'leads', contacts: 'leads', meetings: 'bookings' };
+const badgeMonth = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'Asia/Dhaka' });
+const badgeDay = new Intl.DateTimeFormat('en-GB', { day: 'numeric', timeZone: 'Asia/Dhaka' });
+const shortWhen = new Intl.DateTimeFormat('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dhaka' });
 
 function hashView() {
   const candidate = typeof location === 'undefined' ? '' : location.hash.slice(1);
@@ -429,13 +432,17 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
       const caption = row.lead_reference && row.lead_name ? [row.lead_name, row.lead_phone].filter(Boolean).join(' · ') : '';
       const lead = caption && access('leads') && data.orders.find((item) => item.reference === row.lead_reference);
       return [
-        <span key="t" className="booking-subject"><strong>{row.title}</strong>
+        <span key="t" className="booking-subject">
+          <span className="booking-datebadge" data-status={row.status} aria-hidden="true"><small>{badgeMonth.format(new Date(row.starts))}</small><strong>{badgeDay.format(new Date(row.starts))}</strong></span>
+          <strong>{row.title}</strong>
           {caption && (lead
             ? <button type="button" className="booking-lead" onClick={() => onOpen('leads', lead)}><Icon name="user" />{caption}</button>
             : <small className="booking-lead"><Icon name="user" />{caption}</small>)}
           {row.meeting_url && row.status === 'scheduled' && <a className="booking-meta" href={row.meeting_url} target="_blank" rel="noreferrer"><Icon name="external" />Join meeting</a>}</span>,
         access(view, true) ? <StageSelect key="s" view={view} row={row} onSaved={refresh} onError={setStatus} /> : <Badge key="s" view={view} status={row.status} />,
-        dhakaTime.format(new Date(row.starts)), editButton(row)];
+        <span key="d" className="booking-when"><span className="is-desk">{dhakaTime.format(new Date(row.starts))}</span>
+          <span className="is-phone">{[shortWhen.format(new Date(row.starts)), row.duration ? row.duration + ' min' : ''].filter(Boolean).join(' · ')}</span></span>,
+        editButton(row)];
     }
     if (view === 'projects') {
       const paid = ledgerTotal(data, 'earnings', (status, entry) => status === 'settled' && entry.project_id === row.id);

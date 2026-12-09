@@ -1,17 +1,34 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from './Icon';
 import { api, datePart, dhakaNow, initials, stages, statusColor } from './lib';
 
 const dayName = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' });
 const dayNumber = new Intl.DateTimeFormat('en-GB', { day: 'numeric', timeZone: 'UTC' });
 const monthName = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
+const monthTitle = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const longDay = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 const clock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dhaka' });
 const dhakaHour = (iso) => new Date(new Date(iso).valueOf() + 21_600_000).getUTCHours();
 const asDate = (key) => new Date(key + 'T00:00:00Z');
 const periods = [['Morning', (hour) => hour < 12], ['Afternoon', (hour) => hour >= 12 && hour < 17], ['Evening', (hour) => hour >= 17]];
+
+const calDays = 30;
+const manualDays = 60;
+// Times offered for a booking that is not on Cal.com: 8 AM to 10 PM, Dhaka.
+const dayStart = 8 * 60;
+const dayEnd = 22 * 60;
+
+function manualSlots(key, step, after) {
+  const slots = [];
+  for (let minute = dayStart; minute <= dayEnd; minute += step) {
+    const time = String(Math.floor(minute / 60)).padStart(2, '0') + ':' + String(minute % 60).padStart(2, '0');
+    const iso = new Date(key + 'T' + time + ':00+06:00').toISOString();
+    if (Date.parse(iso) > after) slots.push(iso);
+  }
+  return slots;
+}
 
 function range(iso, minutes) {
   const end = new Date(new Date(iso).valueOf() + minutes * 60_000);
@@ -45,8 +62,9 @@ export default function BookingDialog({ editor, data, access, onClose, refresh, 
   const [typeId, setTypeId] = useState(row?.cal_event_type_id ?? null);
   const [days, setDays] = useState(null);
   const [day, setDay] = useState(row ? datePart(row.starts).slice(0, 10) : '');
-  const [slot, setSlot] = useState(onCal ? new Date(row.starts).toISOString() : '');
-  const [starts, setStarts] = useState(row && !onCal ? datePart(row.starts) : '');
+  const [slot, setSlot] = useState(row ? new Date(row.starts).toISOString() : '');
+  const [fine, setFine] = useState(() => Boolean(row) && !onCal && new Date(row.starts).getUTCMinutes() % 30 !== 0);
+  const stripRef = useRef(null);
   const [email, setEmail] = useState(row?.email ?? '');
   const [notes, setNotes] = useState(row?.notes ?? '');
   const [status, setStatusValue] = useState(row?.status ?? 'scheduled');
@@ -90,21 +108,31 @@ export default function BookingDialog({ editor, data, access, onClose, refresh, 
     return () => { live = false; };
   }, [mode, typeId, today, onCal]);
 
-  const strip = useMemo(() => Array.from({ length: 14 }, (_, index) => {
-    const date = asDate(today);
-    date.setUTCDate(date.getUTCDate() + index);
-    const key = date.toISOString().slice(0, 10);
-    return { key, date, slots: days?.find((item) => item.date === key)?.slots || [] };
-  }), [days, today]);
-  const daySlots = strip.find((item) => item.key === day)?.slots || [];
-  // Keep the booked time visible while rescheduling, even when Cal.com no longer lists it as free.
-  const shownSlots = onCal && slot && datePart(slot).slice(0, 10) === day && !daySlots.includes(slot) ? [slot, ...daySlots].sort() : daySlots;
+  const strip = useMemo(() => {
+    const now = Date.now();
+    return Array.from({ length: mode === 'cal' ? calDays : manualDays }, (_, index) => {
+      const date = asDate(today);
+      date.setUTCDate(date.getUTCDate() + index);
+      const key = date.toISOString().slice(0, 10);
+      const slots = mode === 'cal' ? days?.find((item) => item.date === key)?.slots || [] : manualSlots(key, fine ? 15 : 30, now);
+      return { key, date, slots };
+    });
+  }, [mode, days, today, fine]);
+  const loading = mode === 'cal' && days === null;
+  const activeDay = day || strip.find((item) => item.slots.length)?.key || today;
+  const daySlots = strip.find((item) => item.key === activeDay)?.slots || [];
+  // Keep the booked time visible while editing, even when it is no longer offered (taken, past, or off the grid).
+  const shownSlots = slot && datePart(slot).slice(0, 10) === activeDay && !daySlots.includes(slot) ? [slot, ...daySlots].sort() : daySlots;
+
+  // Keep the chosen day in view in the strip.
+  useEffect(() => {
+    stripRef.current?.querySelector('.is-on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [activeDay, mode, loading]);
+  const scrollStrip = (direction) => stripRef.current?.scrollBy({ left: direction * stripRef.current.clientWidth * 0.8, behavior: 'smooth' });
 
   const emailRequired = mode === 'cal' && !onCal && Boolean(type?.emailRequired);
-  const ready = title.trim() && (mode === 'cal' ? (onCal || typeId) && slot : starts);
-  const summary = mode === 'cal' && slot
-    ? longDay.format(asDate(datePart(slot).slice(0, 10))) + ' · ' + range(slot, length)
-    : mode === 'manual' && starts ? longDay.format(asDate(starts.slice(0, 10))) + ' · ' + clock.format(new Date(starts + ':00+06:00')) : '';
+  const ready = title.trim() && slot && (mode !== 'cal' || onCal || typeId);
+  const summary = slot ? longDay.format(asDate(datePart(slot).slice(0, 10))) + ' · ' + (mode === 'cal' ? range(slot, length) : clock.format(new Date(slot))) : '';
 
   const submit = async (event) => {
     event.preventDefault();
@@ -114,7 +142,7 @@ export default function BookingDialog({ editor, data, access, onClose, refresh, 
     if (mode === 'cal') {
       body.slot = slot;
       if (!onCal) body.cal_event_type_id = typeId;
-    } else body.starts = starts;
+    } else body.starts = datePart(slot);
     setBusy(true);
     setError('');
     try {
@@ -170,7 +198,7 @@ export default function BookingDialog({ editor, data, access, onClose, refresh, 
         <span className="record-head-icon" data-tone="violet"><Icon name="calendar" /></span>
         <div className="record-head-text">
           <h2 id="record-title">{row ? 'Edit meeting' : 'Schedule a meeting'}</h2>
-          <p>{onCal ? 'Booked on Cal.com · times in Dhaka' : mode === 'cal' ? 'Pick a free slot from your Cal.com calendar' : 'Times are in Dhaka'}</p>
+          <p>{onCal ? 'Booked on Cal.com · times in Dhaka' : mode === 'cal' ? 'Pick a free slot from your Cal.com calendar' : 'Pick a day and time · Dhaka time'}</p>
         </div>
         <button type="button" className="btn ghost icon-only" aria-label="Close dialog" onClick={onClose}><Icon name="close" /></button>
       </div>
@@ -206,56 +234,61 @@ export default function BookingDialog({ editor, data, access, onClose, refresh, 
                 {(types || []).map((item) => (
                   <label key={item.id} className={mode === 'cal' && typeId === item.id ? 'is-on' : undefined}>
                     <input type="radio" name="meeting-type" checked={mode === 'cal' && typeId === item.id}
-                      onChange={() => { setMode('cal'); setTypeId(item.id); setSlot(''); }} />
+                      onChange={() => { setMode('cal'); setTypeId(item.id); setSlot(''); setDay(''); }} />
                     <strong>{item.title}</strong><small><Icon name="clock" />{item.length} min · Cal.com</small>
                   </label>
                 ))}
                 {!types && !loadError && <span className="booking-type-skeleton" aria-hidden="true" />}
                 <label className={mode === 'manual' ? 'is-on' : undefined}>
-                  <input type="radio" name="meeting-type" checked={mode === 'manual'} onChange={() => { setMode('manual'); setSlot(''); }} />
+                  <input type="radio" name="meeting-type" checked={mode === 'manual'} onChange={() => { if (mode !== 'manual') { setSlot(''); setDay(''); } setMode('manual'); }} />
                   <strong>Custom time</strong><small><Icon name="edit" />Not on Cal.com</small>
                 </label>
               </div>
             </fieldset>
           )}
 
-          {mode === 'cal' ? (
-            <div className="booking-picker">
-              <div className="booking-days" role="listbox" aria-label="Day">
-                {strip.map((item) => (
-                  <button key={item.key} type="button" role="option" aria-selected={day === item.key} disabled={days !== null && !item.slots.length}
-                    className={day === item.key ? 'is-on' : undefined} onClick={() => setDay(item.key)}>
-                    <small>{item.key === today ? 'Today' : dayName.format(item.date)}</small>
-                    <strong>{dayNumber.format(item.date)}</strong>
-                    <small>{days === null ? monthName.format(item.date) : item.slots.length ? item.slots.length + ' free' : 'Full'}</small>
-                  </button>
-                ))}
-              </div>
-              <div className="booking-slots" aria-live="polite">
-                {loadError ? <p className="booking-hint is-error">{loadError}</p>
-                  : days === null ? <div className="booking-slot-skeleton" aria-label="Loading free times">{Array.from({ length: 8 }, (_, index) => <span key={index} />)}</div>
-                  : !shownSlots.length ? <p className="booking-hint">No free times on this day. Try another day.</p>
-                  : periods.map(([label, test]) => {
-                    const group = shownSlots.filter((item) => test(dhakaHour(item)));
-                    return group.length ? (
-                      <div key={label} className="booking-slot-group">
-                        <span className="field-label">{label}</span>
-                        <div>{group.map((item) => (
-                          <button key={item} type="button" aria-pressed={slot === item} className={slot === item ? 'is-on' : undefined} onClick={() => setSlot(item)}>
-                            {clock.format(new Date(item))}
-                          </button>
-                        ))}</div>
-                      </div>
-                    ) : null;
-                  })}
-              </div>
+          <div className="booking-picker">
+            <div className="booking-picker-head">
+              <strong>{monthTitle.format(asDate(activeDay))}</strong>
+              <span className="booking-picker-nav">
+                <button type="button" className="btn ghost icon-only" aria-label="Earlier days" onClick={() => scrollStrip(-1)}><Icon name="chevron" className="workspace-icon is-flipped" /></button>
+                <button type="button" className="btn ghost icon-only" aria-label="Later days" onClick={() => scrollStrip(1)}><Icon name="chevron" /></button>
+              </span>
             </div>
-          ) : (
-            <label className="field">
-              <span className="field-label">Date and time (Dhaka)<i aria-hidden="true">*</i></span>
-              <input type="datetime-local" required value={starts} onChange={(event) => setStarts(event.target.value)} />
-            </label>
-          )}
+            <div className="booking-days" ref={stripRef} role="listbox" aria-label="Day">
+              {strip.map((item) => (
+                <button key={item.key} type="button" role="option" aria-selected={activeDay === item.key} disabled={!loading && !item.slots.length}
+                  className={activeDay === item.key ? 'is-on' : undefined} onClick={() => setDay(item.key)}>
+                  <small>{item.key === today ? 'Today' : dayName.format(item.date)}</small>
+                  <strong>{dayNumber.format(item.date)}</strong>
+                  <small>{mode !== 'cal' || loading ? monthName.format(item.date) : item.slots.length ? item.slots.length + ' free' : 'Full'}</small>
+                </button>
+              ))}
+            </div>
+            <div className="booking-slots" aria-live="polite">
+              {loadError && mode === 'cal' ? <p className="booking-hint is-error">{loadError}</p>
+                : loading ? <div className="booking-slot-skeleton" aria-label="Loading free times">{Array.from({ length: 8 }, (_, index) => <span key={index} />)}</div>
+                : !shownSlots.length ? <p className="booking-hint">No free times on this day. Try another day.</p>
+                : periods.map(([label, test]) => {
+                  const group = shownSlots.filter((item) => test(dhakaHour(item)));
+                  return group.length ? (
+                    <div key={label} className="booking-slot-group">
+                      <span className="field-label">{label}</span>
+                      <div>{group.map((item) => (
+                        <button key={item} type="button" aria-pressed={slot === item} className={slot === item ? 'is-on' : undefined} onClick={() => setSlot(item)}>
+                          {clock.format(new Date(item))}
+                        </button>
+                      ))}</div>
+                    </div>
+                  ) : null;
+                })}
+              {mode !== 'cal' && (
+                <button type="button" className="text-link booking-step" onClick={() => setFine(!fine)}>
+                  {fine ? 'Show times every 30 minutes' : 'Need another time? Show every 15 minutes'}
+                </button>
+              )}
+            </div>
+          </div>
 
           <div className="booking-pair">
             <label className="field">
@@ -288,7 +321,7 @@ export default function BookingDialog({ editor, data, access, onClose, refresh, 
         <div className="record-foot booking-foot">
           {row && <button type="button" className="btn ghost danger-text" onClick={() => { setDeleting(true); setConfirmation(''); setError(''); }}><Icon name="trash" />Delete</button>}
           <span className={'booking-summary' + (summary ? '' : ' is-empty')}>
-            <Icon name="clock" />{summary || (mode === 'cal' ? 'Pick a time' : 'Choose a date and time')}
+            <Icon name="clock" />{summary || 'Pick a day and time'}
           </span>
           <button type="button" className="btn outline" onClick={onClose}>Cancel</button>
           <button className="btn dark" disabled={busy || !ready}>
