@@ -270,6 +270,59 @@ function buildMetrics(data, current, period) {
   ];
 }
 
+const statMonth = { format: (date) => monthShort.format(date).slice(0, 3) };
+const monthShort = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
+const statMonthLong = new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' });
+
+// How many meetings were booked, by the month they take place in (Dhaka time). Cancelled ones are not counted.
+function BookingStats({ meetings }) {
+  const now = dhakaNow();
+  const months = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5 + index, 1));
+    return { key: date.toISOString().slice(0, 7), date };
+  });
+  const booked = meetings.filter((row) => row.status !== 'cancelled');
+  const inMonth = (key) => booked.filter((row) => datePart(row.starts).startsWith(key)).length;
+  const counts = months.map((month) => ({ ...month, count: inMonth(month.key) }));
+  const thisMonth = counts[5].count;
+  const lastMonth = counts[4].count;
+  const change = thisMonth - lastMonth;
+  const peak = Math.max(1, ...counts.map((month) => month.count));
+  const upcoming = meetings.filter((row) => row.status === 'scheduled' && new Date(row.starts).valueOf() > Date.now()).length;
+  const nextWeek = meetings.filter((row) => row.status === 'scheduled' && new Date(row.starts).valueOf() > Date.now() && new Date(row.starts).valueOf() < Date.now() + 7 * 86_400_000).length;
+  const done = meetings.filter((row) => row.status === 'done').length;
+  const cancelled = meetings.filter((row) => row.status === 'cancelled').length;
+
+  return (
+    <section className="booking-stats" aria-label="Booking summary">
+      <div className="booking-stats-hero">
+        <div className="booking-stats-main">
+          <small>{statMonthLong.format(counts[5].date)}</small>
+          <strong>{digits.format(thisMonth)}<span>{thisMonth === 1 ? ' meeting booked' : ' meetings booked'}</span></strong>
+          <span className="booking-stats-change" data-trend={change > 0 ? 'up' : change < 0 ? 'down' : 'flat'}>
+            {change > 0 ? '▲ ' + change + ' more' : change < 0 ? '▼ ' + -change + ' fewer' : 'Same'} than {statMonthLong.format(counts[4].date)}
+          </span>
+        </div>
+        <div className="booking-stats-chart" role="img" aria-label={counts.map((month) => statMonth.format(month.date) + ' ' + month.count).join(', ')}>
+          {counts.map((month, index) => (
+            <span key={month.key} className={index === 5 ? 'is-now' : undefined}>
+              <b>{month.count || ''}</b>
+              <i style={{ height: Math.max(6, Math.round(month.count / peak * 100)) + '%' }} />
+              <small>{statMonth.format(month.date)}</small>
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="booking-stats-tiles">
+        <article data-tone="blue"><Icon name="calendar" /><span><strong>{digits.format(upcoming)}</strong><small>Upcoming{nextWeek ? ' · ' + nextWeek + ' this week' : ''}</small></span></article>
+        <article data-tone="green"><Icon name="check" /><span><strong>{digits.format(done)}</strong><small>Completed</small></span></article>
+        <article data-tone="slate"><Icon name="earnings" /><span><strong>{digits.format(booked.length)}</strong><small>All time</small></span></article>
+        <article data-tone="red"><Icon name="close" /><span><strong>{digits.format(cancelled)}</strong><small>Cancelled</small></span></article>
+      </div>
+    </section>
+  );
+}
+
 function Metrics({ items, access }) {
   return (
     <section className="workspace-metrics" aria-label="Business summary">
@@ -425,6 +478,12 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
     (!earnings || !period || row.booked_on.startsWith(period)) && inCategory(row) &&
     [...Object.values(row), projectName(row.project_id), projectFor(row.project_id)?.client, costCategories[row.category]]
       .some((value) => String(value ?? '').toLowerCase().includes(needle)));
+  // Bookings: what is coming up first (soonest on top), then the rest, latest first.
+  if (view === 'bookings') {
+    const now = Date.now();
+    const ahead = (row) => row.status === 'scheduled' && new Date(row.starts).valueOf() >= now - 3_600_000;
+    rows.sort((a, b) => (ahead(b) - ahead(a)) || (ahead(a) ? a.starts.localeCompare(b.starts) : b.starts.localeCompare(a.starts)));
+  }
   const count = digits.format(rows.length) + (rows.length === 1 ? ' record' : ' records');
   const received = rows.reduce((sum, row) => sum + (row.status === 'settled' ? row.amount : 0), 0);
   const dates = earnings ? [...new Set(rowsFor(data, 'earnings').map((row) => row.booked_on.slice(0, 7)))].sort().reverse() : [];
@@ -452,7 +511,7 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
       const remind = upcoming && row.lead_phone ? whatsappLink(row.lead_phone, meetingMessage({ name: row.lead_name, starts: row.starts, duration: row.duration, url: row.meeting_url })) : '';
       return [
         <span key="t" className="booking-subject">
-          <span className="booking-datebadge" data-status={row.status} aria-hidden="true"><small>{badgeMonth.format(new Date(row.starts))}</small><strong>{badgeDay.format(new Date(row.starts))}</strong></span>
+          <span className="booking-datebadge" data-status={row.status} aria-hidden="true"><small>{badgeMonth.format(new Date(row.starts)).slice(0, 3)}</small><strong>{badgeDay.format(new Date(row.starts))}</strong></span>
           <strong>{row.title}</strong>
           {caption && (lead
             ? <button type="button" className="booking-lead" onClick={() => onOpen('leads', lead)}><Icon name="user" />{caption}</button>
@@ -1158,7 +1217,7 @@ export default function Dashboard() {
   const fund = current === 'fund';
   const offer = current === 'offer';
   const tableView = !overview && !fund && !offer;
-  const showMetrics = overview || fund || ['leads', 'bookings', 'projects', 'earnings', 'costs'].includes(current);
+  const showMetrics = overview || fund || ['leads', 'projects', 'earnings', 'costs'].includes(current);
 
   const metricItems = showMetrics ? buildMetrics(data, current, overviewPeriod).filter(([label, icon, route]) => {
     if (overview) return route ? access(route) : access('earnings') && access('costs');
@@ -1300,6 +1359,7 @@ export default function Dashboard() {
 
           {noAccess && <p className="workspace-empty">No sections are available. Ask the owner for access.</p>}
           {metricItems.length > 0 && <Metrics items={metricItems} access={access} />}
+          {current === 'bookings' && access('bookings') && <BookingStats meetings={data.meetings} />}
           {overview && access('earnings') && <IncomeChart data={data} period={overviewPeriod} />}
           {overview && <OverviewPanels data={data} access={access} />}
           {tableView && (

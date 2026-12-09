@@ -12,7 +12,6 @@ async function handler(request) {
     ownerUsername: env.DASHBOARD_OWNER_USERNAME,
     address: request.headers.get('CF-Connecting-IP') || 'local',
     secure: url.protocol === 'https:',
-    calKey: env.CAL_API_KEY,
   });
 }
 

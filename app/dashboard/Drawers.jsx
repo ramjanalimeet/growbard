@@ -113,7 +113,7 @@ export function LeadDrawer({ lead, data, access, onClose, refresh, setStatus, op
                     <li key={meeting.id}>
                       <button type="button" disabled={!canBook} onClick={() => openEditor('bookings', meeting)}>
                         <span className="cell-avatar is-square"><Icon name="calendar" /></span>
-                        <span className="ledger-main"><strong>{meeting.title}</strong><small>{[dhakaTime.format(new Date(meeting.starts)), meeting.duration ? meeting.duration + ' min' : '', meeting.cal_uid ? 'Cal.com' : ''].filter(Boolean).join(' · ')}</small></span>
+                        <span className="ledger-main"><strong>{meeting.title}</strong><small>{[dhakaTime.format(new Date(meeting.starts)), meeting.duration ? meeting.duration + ' min' : ''].filter(Boolean).join(' · ')}</small></span>
                         <Badge view="bookings" status={meeting.status} />
                       </button>
                       {meeting.status === 'scheduled' && new Date(meeting.starts).valueOf() > Date.now() && whatsappLink(lead.phone) && (
