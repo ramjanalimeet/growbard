@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from './Icon';
 import { ActionButton, Badge, Detail, Modal, StageSelect } from './ui';
 import { LeadDrawer, ProjectDrawer } from './Drawers';
+import BookingDialog from './BookingDialog';
 import {
   api, billingLabels, canAccess, categoryColor, costCategories, costCategoryGroups, marketingCategories, cents, clockTime, datePart, dateLabel, dhakaNow, dhakaTime, digits, emptyCopy,
   fieldsByView, formatMoney, headerKind, headers, initials, ledgerFields, pageEmoji, statusColor, ledgerTotal, monthLabel, moneyHeaders, navGroups,
@@ -431,7 +432,8 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
         <span key="t" className="booking-subject"><strong>{row.title}</strong>
           {caption && (lead
             ? <button type="button" className="booking-lead" onClick={() => onOpen('leads', lead)}><Icon name="user" />{caption}</button>
-            : <small className="booking-lead"><Icon name="user" />{caption}</small>)}</span>,
+            : <small className="booking-lead"><Icon name="user" />{caption}</small>)}
+          {row.meeting_url && row.status === 'scheduled' && <a className="booking-meta" href={row.meeting_url} target="_blank" rel="noreferrer"><Icon name="external" />Join meeting</a>}</span>,
         access(view, true) ? <StageSelect key="s" view={view} row={row} onSaved={refresh} onError={setStatus} /> : <Badge key="s" view={view} status={row.status} />,
         dhakaTime.format(new Date(row.starts)), editButton(row)];
     }
@@ -650,8 +652,7 @@ function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
   const { view, row, defaults = {}, requestKey } = editor;
   const project = view === 'projects';
 
-  const fields = [...(fieldsByView[view] || ledgerFields)].filter(([name]) => (name !== 'project_id' || (view !== 'fund' && access('projects'))) &&
-    (name !== 'lead_reference' || access('leads')));
+  const fields = [...(fieldsByView[view] || ledgerFields)].filter(([name]) => name !== 'project_id' || (view !== 'fund' && access('projects')));
   if (view === 'costs') fields.splice(1, 0, ['category', 'Category', 'category']);
   if (view !== 'fund') fields.push(['status', 'Status', 'status']);
   if (view !== 'bookings') fields.push(['notes', 'Notes', 'textarea', 1000]);
@@ -662,7 +663,7 @@ function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
 
   const field = ([name, label, type, max, required]) => {
     let value = row?.[name] ?? defaults[name] ?? '';
-    const wide = fullWidthFields.includes(name) || type === 'textarea' || type === 'lead' || (name === 'project_id' && view !== 'costs');
+    const wide = fullWidthFields.includes(name) || type === 'textarea' || (name === 'project_id' && view !== 'costs');
     const caption = <span className="field-label">{label}{required ? <i aria-hidden="true">*</i> : null}</span>;
     if (type === 'status') {
       return (
@@ -692,9 +693,8 @@ function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
         </label>
       );
     }
-    if (type === 'project' || type === 'billing' || type === 'lead') {
+    if (type === 'project' || type === 'billing') {
       const options = type === 'billing' ? Object.entries(billingLabels)
-        : type === 'lead' ? [['', 'No lead'], ...data.orders.map((item) => [item.reference, [item.name, item.business].filter(Boolean).join(' · ')])]
         : [['', 'No project'], ...data.projects.map((item) => [item.id, item.title])];
       value ||= options[0][0];
       return (
@@ -1322,8 +1322,9 @@ export default function Dashboard() {
           <SettingsDialog data={data} onClose={() => setSettingsOpen(false)} onLogout={logout} />
         </Modal>
 
-        <Modal open={Boolean(editor)} onClose={() => setEditor(null)} className="record-modal" labelledBy="record-title">
-          {editor && <RecordDialog key={editor.key} editor={editor} data={data} access={access} onClose={() => setEditor(null)} refresh={refresh} setStatus={setStatus} />}
+        <Modal open={Boolean(editor)} onClose={() => setEditor(null)} className={'record-modal' + (editor?.view === 'bookings' ? ' is-booking' : '')} labelledBy="record-title">
+          {editor?.view === 'bookings' && <BookingDialog key={editor.key} editor={editor} data={data} access={access} onClose={() => setEditor(null)} refresh={refresh} setStatus={setStatus} />}
+          {editor && editor.view !== 'bookings' && <RecordDialog key={editor.key} editor={editor} data={data} access={access} onClose={() => setEditor(null)} refresh={refresh} setStatus={setStatus} />}
         </Modal>
       </div>
     </div>
