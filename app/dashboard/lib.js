@@ -72,7 +72,7 @@ export const userSections = {
 };
 
 export const fieldsByView = {
-  bookings: [['title', 'Booking subject', 'text', 120, true], ['starts', 'Date and time (Dhaka)', 'datetime-local', 0, true]],
+  bookings: [['title', 'Booking subject', 'text', 120, true], ['lead_reference', 'Lead', 'lead'], ['starts', 'Date and time (Dhaka)', 'datetime-local', 0, true]],
   projects: [['title', 'Project name', 'text', 120, true], ['client', 'Client', 'text', 100],
     ['billing_type', 'Billing type', 'billing'], ['starts_on', 'Start date', 'date'], ['due', 'End / due date', 'date'],
     ['estimated_value', 'Project value (BDT)', 'number'], ['monthly_rate', 'Monthly rate (BDT)', 'number']],

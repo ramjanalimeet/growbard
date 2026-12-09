@@ -363,7 +363,7 @@ function OverviewPanels({ data, access }) {
     const rows = data.meetings.filter((row) => row.status === 'scheduled' && new Date(row.starts).valueOf() >= now - 3_600_000)
       .sort((a, b) => String(a.starts).localeCompare(String(b.starts))).slice(0, 5);
     panels.push(<Panel key="bookings" title="Upcoming bookings" view="bookings" rows={rows} render={(row) =>
-      <PanelLine key={row.id} view="bookings" primary={row.title} status={row.status} secondary={dhakaTime.format(new Date(row.starts))} />} />);
+      <PanelLine key={row.id} view="bookings" primary={row.title} status={row.status} secondary={[row.lead_name, dhakaTime.format(new Date(row.starts))].filter(Boolean).join(' · ')} />} />);
   }
   if (access('projects')) {
     const rows = data.projects.filter((row) => ['active', 'review', 'planned'].includes(row.status)).slice(0, 5);
@@ -425,7 +425,13 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
       ];
     }
     if (view === 'bookings') {
-      return [row.title,
+      const caption = row.lead_reference && row.lead_name ? [row.lead_name, row.lead_phone].filter(Boolean).join(' · ') : '';
+      const lead = caption && access('leads') && data.orders.find((item) => item.reference === row.lead_reference);
+      return [
+        <span key="t" className="booking-subject"><strong>{row.title}</strong>
+          {caption && (lead
+            ? <button type="button" className="booking-lead" onClick={() => onOpen('leads', lead)}><Icon name="user" />{caption}</button>
+            : <small className="booking-lead"><Icon name="user" />{caption}</small>)}</span>,
         access(view, true) ? <StageSelect key="s" view={view} row={row} onSaved={refresh} onError={setStatus} /> : <Badge key="s" view={view} status={row.status} />,
         dhakaTime.format(new Date(row.starts)), editButton(row)];
     }
@@ -644,7 +650,8 @@ function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
   const { view, row, defaults = {}, requestKey } = editor;
   const project = view === 'projects';
 
-  const fields = [...(fieldsByView[view] || ledgerFields)].filter(([name]) => name !== 'project_id' || (view !== 'fund' && access('projects')));
+  const fields = [...(fieldsByView[view] || ledgerFields)].filter(([name]) => (name !== 'project_id' || (view !== 'fund' && access('projects'))) &&
+    (name !== 'lead_reference' || access('leads')));
   if (view === 'costs') fields.splice(1, 0, ['category', 'Category', 'category']);
   if (view !== 'fund') fields.push(['status', 'Status', 'status']);
   if (view !== 'bookings') fields.push(['notes', 'Notes', 'textarea', 1000]);
@@ -655,7 +662,7 @@ function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
 
   const field = ([name, label, type, max, required]) => {
     let value = row?.[name] ?? defaults[name] ?? '';
-    const wide = fullWidthFields.includes(name) || type === 'textarea' || (name === 'project_id' && view !== 'costs');
+    const wide = fullWidthFields.includes(name) || type === 'textarea' || type === 'lead' || (name === 'project_id' && view !== 'costs');
     const caption = <span className="field-label">{label}{required ? <i aria-hidden="true">*</i> : null}</span>;
     if (type === 'status') {
       return (
@@ -685,8 +692,9 @@ function RecordDialog({ editor, data, access, onClose, refresh, setStatus }) {
         </label>
       );
     }
-    if (type === 'project' || type === 'billing') {
+    if (type === 'project' || type === 'billing' || type === 'lead') {
       const options = type === 'billing' ? Object.entries(billingLabels)
+        : type === 'lead' ? [['', 'No lead'], ...data.orders.map((item) => [item.reference, [item.name, item.business].filter(Boolean).join(' · ')])]
         : [['', 'No project'], ...data.projects.map((item) => [item.id, item.title])];
       value ||= options[0][0];
       return (
@@ -1272,7 +1280,7 @@ export default function Dashboard() {
           onOpenRecord={(view, row) => { go(view); openRecord(view, row); }} />
 
         <LeadDrawer lead={drawerLead} data={data} access={access} onClose={() => setDrawer(null)} refresh={refresh} setStatus={setStatus}
-          openProject={(id) => setDrawer({ type: 'projects', id })} />
+          openProject={(id) => setDrawer({ type: 'projects', id })} openEditor={openEditor} />
         <ProjectDrawer project={drawerProject} data={data} access={access} onClose={() => setDrawer(null)} refresh={refresh} setStatus={setStatus}
           openEditor={openEditor} openLead={(reference) => setDrawer({ type: 'leads', id: reference })} />
 
