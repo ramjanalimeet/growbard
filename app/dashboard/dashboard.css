@@ -1298,7 +1298,6 @@ a.metric-card:hover, .dashboard a.metric-card:hover { transform: none; }
     box-shadow: 0 1px 2px rgba(15,15,15,.04), 0 6px 16px -10px rgba(15,15,15,.12);
   }
   .workspace-records[data-view=leads] .workspace-list tr + tr { border-top: 1px solid rgba(55,53,47,.1); }
-  .workspace-records[data-view=leads] tr.is-clickable:active { background: #fafaf9; transform: scale(.995); }
   .workspace-records[data-view=leads] td:nth-child(6) { grid-column: 1 / -1; grid-row: 4; margin-top: 6px !important; padding-top: 10px !important; border-top: 1px solid var(--divider) !important; }
   .workspace-records[data-view=leads] .contact-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
   .workspace-records[data-view=leads] .contact-link { justify-content: center; height: 40px; border-radius: 11px; font-size: 14px; gap: 7px; }
@@ -1524,7 +1523,7 @@ a.metric-card:hover, .dashboard a.metric-card:hover { transform: none; }
   }
   .workspace-records[data-view=bookings] .booking-meta:active,
   .workspace-records[data-view=bookings] .booking-remind:active,
-  .workspace-records[data-view=bookings] td.is-action .btn:active { transform: scale(.97); }
+  .workspace-records[data-view=bookings] td.is-action .btn:active { filter: brightness(.95); }
 }
 
 /* Projects: due date and money bits */
@@ -1540,9 +1539,8 @@ a.metric-card:hover, .dashboard a.metric-card:hover { transform: none; }
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 14px 13px !important;
     border: 1px solid rgba(55,53,47,.09); border-radius: 18px; background: #fff;
     box-shadow: 0 1px 2px rgba(15,15,15,.04), 0 8px 24px -14px rgba(15,15,15,.18);
-    transition: transform .12s ease;
+    transition: background-color .15s ease;
   }
-  .workspace-records[data-view=projects] tr.is-clickable:active { transform: scale(.99); }
   .workspace-records[data-view=projects] .workspace-list td { display: block; position: static; padding: 0 !important; margin: 0; border: 0 !important; min-width: 0; }
   .workspace-records[data-view=projects] .workspace-cell-label { display: none !important; }
   .workspace-records[data-view=projects] .workspace-list td.is-empty { display: none; }
@@ -1652,10 +1650,9 @@ a.metric-card:hover, .dashboard a.metric-card:hover { transform: none; }
     gap: 8px 12px; padding: 14px 14px 12px !important;
     border: 1px solid rgba(55,53,47,.09); border-radius: 18px;
     box-shadow: 0 1px 2px rgba(15,15,15,.04), 0 8px 24px -14px rgba(15,15,15,.18);
-    transition: transform .12s ease, box-shadow .12s ease;
+    transition: background-color .15s ease;
   }
   .workspace-records[data-view=leads] .workspace-list tr + tr { border-top: 1px solid rgba(55,53,47,.09); }
-  .workspace-records[data-view=leads] tr.is-clickable:active { transform: scale(.99); background: #fff; box-shadow: 0 1px 2px rgba(15,15,15,.06); }
 
   /* person: status-tinted avatar, name, phone */
   .workspace-records[data-view=leads] .cell-person { gap: 12px; }
@@ -1690,9 +1687,18 @@ a.metric-card:hover, .dashboard a.metric-card:hover { transform: none; }
   /* actions */
   .workspace-records[data-view=leads] td:nth-child(5) { grid-row: auto; }
   .workspace-records[data-view=leads] td:nth-child(6) { grid-row: auto; margin-top: 4px !important; padding-top: 12px !important; border-top: 1px solid rgba(55,53,47,.07) !important; }
-  .workspace-records[data-view=leads] .contact-link { height: 40px; border-radius: 12px; font-size: 14px; font-weight: 600; transition: transform .1s ease, filter .15s ease; }
-  .workspace-records[data-view=leads] .contact-link:active { transform: scale(.97); }
+  .workspace-records[data-view=leads] .contact-link { height: 40px; border-radius: 12px; font-size: 14px; font-weight: 600; transition: filter .15s ease; }
+  .workspace-records[data-view=leads] .contact-link:active { filter: brightness(.94); }
   .workspace-records[data-view=leads] .contact-link.is-call { background: #fff; border-color: rgba(55,53,47,.14); color: var(--text); }
   .workspace-records[data-view=leads] .contact-link.is-call .workspace-icon { color: #0b6bcb; }
   .workspace-records[data-view=leads] .contact-link.is-wa { background: linear-gradient(180deg, #22b45d, #1b9e50); border-color: #1b9e50; color: #fff; box-shadow: 0 4px 12px -4px rgba(27,158,80,.5); }
+}
+
+/* ===== Taps on phone cards: no movement, just a soft tint ===== */
+@media (max-width: 740px) {
+  .workspace-records .workspace-list tr,
+  .workspace-records .workspace-list a,
+  .workspace-records .workspace-list button,
+  .workspace-records .workspace-list select { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .workspace-records .workspace-list tr.is-clickable:active:not(:has(a:active, button:active, select:active)) { background: #fafaf9; }
 }
