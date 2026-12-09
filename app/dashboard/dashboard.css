@@ -1527,6 +1527,69 @@ a.metric-card:hover, .dashboard a.metric-card:hover { transform: none; }
   .workspace-records[data-view=bookings] td.is-action .btn:active { transform: scale(.97); }
 }
 
+/* Projects: due date and money bits */
+.project-due { display: inline-flex; align-items: center; gap: 5px; }
+.project-due .workspace-icon { display: none; width: 13px; height: 13px; }
+.project-due.is-overdue { color: #c4342d; font-weight: 500; }
+.progress-caption { display: none; }
+
+/* ===== Mobile: projects as cards ===== */
+@media (max-width: 740px) {
+  .workspace-records[data-view=projects] .workspace-list tbody { display: grid; gap: 12px; overflow: visible; border-radius: 0; background: none; box-shadow: none; }
+  .workspace-records[data-view=projects] .workspace-list tr {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 14px 13px !important;
+    border: 1px solid rgba(55,53,47,.09); border-radius: 18px; background: #fff;
+    box-shadow: 0 1px 2px rgba(15,15,15,.04), 0 8px 24px -14px rgba(15,15,15,.18);
+    transition: transform .12s ease;
+  }
+  .workspace-records[data-view=projects] tr.is-clickable:active { transform: scale(.99); }
+  .workspace-records[data-view=projects] .workspace-list td { display: block; position: static; padding: 0 !important; margin: 0; border: 0 !important; min-width: 0; }
+  .workspace-records[data-view=projects] .workspace-cell-label { display: none !important; }
+  .workspace-records[data-view=projects] .workspace-list td.is-empty { display: none; }
+
+  /* top: icon, title, client | status */
+  .workspace-records[data-view=projects] td:nth-child(1) { order: 1; flex: 1 1 60%; }
+  .workspace-records[data-view=projects] td:nth-child(2) { order: 2; flex: none; align-self: flex-start; }
+  .workspace-records[data-view=projects] .cell-person { gap: 12px; align-items: center; }
+  .workspace-records[data-view=projects] .cell-avatar.is-square { width: 42px; height: 42px; border-radius: 13px; background: var(--tag-bg); color: var(--tag-fg); box-shadow: none; }
+  .workspace-records[data-view=projects] .cell-avatar .workspace-icon { width: 19px; height: 19px; }
+  .workspace-records[data-view=projects] .cell-person strong { font-size: 15.5px; font-weight: 600; line-height: 1.3; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .workspace-records[data-view=projects] .cell-person small { font-size: 13px; color: var(--text-3); }
+  .workspace-records[data-view=projects] td:nth-child(2) .workspace-chip { height: 26px; padding: 0 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; }
+
+  /* middle: money progress */
+  .workspace-records[data-view=projects] td:nth-child(7) { order: 3; flex: 1 1 100%; margin-top: 6px !important; padding: 11px 12px !important; border-radius: 12px; background: #f7f7f5; }
+  .workspace-records[data-view=projects] .progress-cell { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; width: 100%; color: var(--text-2); font-size: 13px; font-weight: 600; }
+  .workspace-records[data-view=projects] .progress-caption { display: block; grid-column: 1; grid-row: 1; color: var(--text-3); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .workspace-records[data-view=projects] .progress-caption strong { color: var(--text); font-weight: 600; }
+  .workspace-records[data-view=projects] .progress-bar { grid-column: 1 / -1; grid-row: 2; width: 100%; height: 8px; border-radius: 4px; background: #e6e5e1; }
+  .workspace-records[data-view=projects] .progress-bar > span { border-radius: 4px; }
+  @media (max-width: 380px) { .workspace-records[data-view=projects] .progress-word { display: none; } }
+  /* with a progress block, value and received are already in it */
+  .workspace-records[data-view=projects] tr:has(.progress-cell) td:nth-child(5),
+  .workspace-records[data-view=projects] tr:has(.progress-cell) td:nth-child(6) { display: none; }
+
+  /* bottom: chips */
+  .workspace-records[data-view=projects] td:nth-child(3),
+  .workspace-records[data-view=projects] td:nth-child(4),
+  .workspace-records[data-view=projects] td:nth-child(5),
+  .workspace-records[data-view=projects] td:nth-child(6) { order: 4; flex: none; margin-top: 2px; }
+  .workspace-records[data-view=projects] td:nth-child(3) .workspace-cell-value,
+  .workspace-records[data-view=projects] td:nth-child(4) .workspace-cell-value,
+  .workspace-records[data-view=projects] td:nth-child(5) .workspace-cell-value,
+  .workspace-records[data-view=projects] td:nth-child(6) .workspace-cell-value {
+    display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 999px;
+    border: 1px solid rgba(55,53,47,.1); background: #fff; color: var(--text-2); font-size: 12.5px; font-weight: 500; white-space: nowrap;
+  }
+  .workspace-records[data-view=projects] td:nth-child(5) .workspace-cell-value::before { content: 'Value '; margin-right: 3px; color: var(--text-3); font-weight: 400; }
+  .workspace-records[data-view=projects] td:nth-child(6) .workspace-cell-value::before { content: 'Received '; margin-right: 3px; color: var(--text-3); font-weight: 400; }
+  .workspace-records[data-view=projects] .project-due::before { content: 'Due'; color: var(--text-3); font-weight: 400; }
+  .workspace-records[data-view=projects] .project-due .workspace-icon { display: block; order: -1; color: var(--text-3); }
+  .workspace-records[data-view=projects] td:nth-child(4):has(.is-overdue) .workspace-cell-value { border-color: #f3c7c3; background: #fdf0ef; }
+  .workspace-records[data-view=projects] .project-due.is-overdue::before { content: 'Overdue'; color: #c4342d; font-weight: 600; }
+  .workspace-records[data-view=projects] .project-due.is-overdue .workspace-icon { color: #c4342d; }
+}
+
 /* Instant WhatsApp confirmation after booking */
 .dashboard .btn.whatsapp { color: #fff; background: #1fa855; box-shadow: inset 0 0 0 1px rgba(15,15,15,.08), 0 1px 2px rgba(15,15,15,.1); text-decoration: none; }
 .dashboard .btn.whatsapp:hover { background: #178f47; }

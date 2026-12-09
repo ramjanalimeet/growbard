@@ -471,14 +471,19 @@ function Records({ data, view, access, filter, setFilter, search, setSearch, per
       const paid = ledgerTotal(data, 'earnings', (status, entry) => status === 'settled' && entry.project_id === row.id);
       const value = row.billing_type === 'monthly' && !row.estimated_value ? row.monthly_rate : row.estimated_value;
       const progress = value > 0 ? Math.min(100, Math.round(paid / value * 100)) : 0;
+      const overdue = row.due && !['completed', 'archived'].includes(row.status) && row.due < dhakaNow().toISOString().slice(0, 10);
       return [
-        <div key="t" className="cell-person"><span className="cell-avatar is-square"><Icon name="folder" /></span><span><strong>{row.title}</strong><small>{row.client || 'No client yet'}</small></span></div>,
+        <div key="t" className="cell-person"><span className="cell-avatar is-square" data-color={statusColor(row.status)}><Icon name="folder" /></span><span><strong>{row.title}</strong><small>{row.client || 'No client yet'}</small></span></div>,
         <Badge key="s" view={view} status={row.status} />,
-        billingLabels[row.billing_type] + (row.billing_type === 'monthly' && row.monthly_rate ? ' · ' + cents(row.monthly_rate) : ''),
-        dateLabel(row.due),
+        <span key="b" className="project-billing">{billingLabels[row.billing_type] + (row.billing_type === 'monthly' && row.monthly_rate ? ' · ' + cents(row.monthly_rate) : '')}</span>,
+        row.due ? <span key="d" className={'project-due' + (overdue ? ' is-overdue' : '')}><Icon name="calendar" />{dateLabel(row.due)}</span> : '',
         value ? cents(value) : '',
-        access('earnings') ? cents(paid) : '',
-        value && access('earnings') ? <span key="g" className="progress-cell"><span className="progress-bar"><span style={{ width: progress + '%' }} /></span>{progress}%</span> : '',
+        access('earnings') ? <span key="r" className="project-received">{cents(paid)}</span> : '',
+        value && access('earnings') ? (
+          <span key="g" className="progress-cell">
+            <span className="progress-caption"><strong>{cents(paid)}</strong> of {cents(value)}<span className="progress-word"> received</span></span>
+            <span className="progress-bar"><span style={{ width: progress + '%' }} /></span>{progress}%
+          </span>) : '',
       ];
     }
     if (view === 'earnings') {
