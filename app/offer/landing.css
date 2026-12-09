@@ -38,6 +38,7 @@
 .lp-eyebrow{display:inline-flex;align-items:center;gap:8px;padding:5px 14px;border-radius:999px;background:#fbfff9;border:1px solid #cfe4c1;color:var(--leaf-d);font-size:13.5px;font-weight:750}
 .lp-eyebrow:before{content:'';width:7px;height:7px;border-radius:50%;background:#58ae24;box-shadow:0 0 0 4px #58ae2422}
 .lp-hero h1{margin:22px 0 16px;font-size:clamp(35px,3.8vw,57px);font-weight:850;line-height:1.24;letter-spacing:-.035em}
+.lp-hero h1 em{white-space:nowrap}
 .lp-hero-copy>p{max-width:530px;font-size:16.5px;line-height:1.75}
 .lp-hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
 .lp-checks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
