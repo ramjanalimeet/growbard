@@ -99,6 +99,18 @@ export function LeadDrawer({ lead, data, access, onClose, refresh, setStatus, op
             </dl>
           </Section>
 
+          {(lead.utm_source || lead.utm_medium || lead.utm_campaign || lead.utm_content || lead.utm_term) && (
+            <Section title="Campaign attribution">
+              <dl className="drawer-fields" style={{ overflowWrap: 'anywhere' }}>
+                <Field label="Source">{lead.utm_source}</Field>
+                <Field label="Medium">{lead.utm_medium}</Field>
+                <Field label="Campaign">{lead.utm_campaign}</Field>
+                <Field label="Content">{lead.utm_content}</Field>
+                <Field label="Term">{lead.utm_term}</Field>
+              </dl>
+            </Section>
+          )}
+
           <Section title="Message">
             <p className="drawer-note">{lead.message || 'No message was left with this request.'}</p>
           </Section>

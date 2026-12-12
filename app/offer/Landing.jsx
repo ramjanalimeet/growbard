@@ -155,16 +155,26 @@ function OrderForm({ formRef }) {
     setBusy(true);
     setError('');
     try {
+      const params = new URLSearchParams(window.location.search);
+      const attribution = Object.fromEntries(
+        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']
+          .map((key) => [key, params.get(key)?.slice(0, 160)]),
+      );
       const response = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+        body: JSON.stringify({ ...Object.fromEntries(new FormData(form)), ...attribution }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       form.reset();
       setPhone('');
       setDone(data.reference);
+      try {
+        window.fbq?.('track', 'Lead', {}, { eventID: 'lead-' + data.reference });
+      } catch {
+        // Pixel failures must not affect an already-saved lead.
+      }
     } catch (problem) {
       setError(problem.message === 'Failed to fetch' ? 'সংযোগে সমস্যা হয়েছে। আবার চেষ্টা করুন।' : problem.message || 'কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।');
     } finally {
